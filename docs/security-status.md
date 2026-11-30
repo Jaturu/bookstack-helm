@@ -1,10 +1,10 @@
 # Security status
 
-Action needed: 14 High or Critical finding(s) with a fix available against the current release.
+Action needed: 20 High or Critical finding(s) with a fix available against the current release.
 
 Release `v26.09.3-2`, published as `ghcr.io/jaturu/bookstack:v26.09.3-2` and `ghcr.io/jaturu/bookstack:latest`.
 Manifest list `sha256:8286dd16e1abb1a5489aef116b982ac5998a08f879ebd957c6d710ac40739a03`.
-Re-scanned 2026-11-23 20:23 UTC against a vulnerability database built 2026-11-23 06:28 UTC.
+Re-scanned 2026-11-30 21:32 UTC against a vulnerability database built 2026-11-30 06:29 UTC.
 
 This page is regenerated on a schedule from the CycloneDX SBOM attached to the published image, so it reflects what the scanners know now rather than what they knew at build time. It is generated output and is not signed. The per-release pages under Releases are the build-time snapshots and do not change. Counts are of distinct vulnerabilities: one reported by both scanners, or on several platforms, is counted once, at the higher severity either scanner gives.
 
@@ -22,6 +22,7 @@ Image digest: `sha256:99d2e5e0e760dd524ca7e1ebc72b21095b8e02341cb9f390eb5769c259
 | CVE-2026-107493 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-107494 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-107496 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
+| CVE-2026-11979 | High | libxml2 2.13.9-r2 | 2.13.9-r5 |
 | CVE-2026-121482 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-124709 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-127960 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
@@ -29,19 +30,35 @@ Image digest: `sha256:99d2e5e0e760dd524ca7e1ebc72b21095b8e02341cb9f390eb5769c259
 | CVE-2026-128090 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129291 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-84786 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-86138 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86139 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86140 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86142 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86143 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-86144 | High | libxml2 2.13.9-r2 | 2.13.9-r3 |
 | CVE-2026-88823 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95691 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95692 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2025-60876 | Medium | busybox 1.37.0-r31, busybox-binsh 1.37.0-r31, ssl_client 1.37.0-r31 | No fix available |
+| CVE-2026-0990 | Medium | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-129292 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129501 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129506 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129538 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-15353 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
+| CVE-2026-1757 | Medium | libxml2 2.13.9-r2 | 2.13.9-r5 |
 | CVE-2026-35190 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-86137 | Medium | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-88822 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95690 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-0989 | Low | libxml2 2.13.9-r2 | 2.13.9-r5 |
+| CVE-2026-0992 | Low | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86141 | Low | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-133743 | Unknown | symfony/http-kernel v7.4.23 | 6.3.0, 6.4.0, 7.4.24, 3.0.0, 4.0.0, 5.0.0, 6.1.0, 6.2.0, 7.3.0, 8.1.0, 5.2.0, 5.4.57, 6.4.51, 7.1.0, 8.1.12, 5.1.0, 5.3.0, 5.4.0, 7.2.0, 7.4.0 |
+| CVE-2026-133746 | Unknown | symfony/routing v7.4.23 | 6.1.0, 6.2.0, 6.3.0, 8.1.0, 5.4.0, 6.4.51, 7.1.0, 7.4.0, 8.1.12, 3.0.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 7.3.0, 7.4.24, 4.0.0, 5.4.57, 6.4.0, 7.2.0 |
+| CVE-2026-133751 | Unknown | symfony/mailer v7.4.22 | 7.4.0, 7.4.24, 8.1.0, 8.1.12 |
+| CVE-2026-133754 | Unknown | symfony/routing v7.4.23 | 7.1.0, 7.3.0, 7.4.24, 5.0.0, 5.4.57, 6.3.0, 7.4.0, 5.3.0, 4.0.0, 5.2.0, 5.4.0, 6.4.51, 7.2.0, 8.1.0, 8.1.12, 3.0.0, 5.1.0, 6.1.0, 6.2.0, 6.4.0 |
+| CVE-2026-133755 | Unknown | symfony/mailer v7.4.22 | 8.1.0, 8.1.12, 7.4.0, 7.4.24 |
 
 ## linux-arm64
 
@@ -57,6 +74,7 @@ Image digest: `sha256:434166e90607e6cf1d9ae1cc7eac2f9419da808e60459b8e798a0acc8e
 | CVE-2026-107493 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-107494 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-107496 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
+| CVE-2026-11979 | High | libxml2 2.13.9-r2 | 2.13.9-r5 |
 | CVE-2026-121482 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-124709 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
 | CVE-2026-127960 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
@@ -64,16 +82,32 @@ Image digest: `sha256:434166e90607e6cf1d9ae1cc7eac2f9419da808e60459b8e798a0acc8e
 | CVE-2026-128090 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129291 | High | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-84786 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-86138 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86139 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86140 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86142 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86143 | High | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-86144 | High | libxml2 2.13.9-r2 | 2.13.9-r3 |
 | CVE-2026-88823 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95691 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95692 | High | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2025-60876 | Medium | busybox 1.37.0-r31, busybox-binsh 1.37.0-r31, ssl_client 1.37.0-r31 | No fix available |
+| CVE-2026-0990 | Medium | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-129292 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129501 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129506 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-129538 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
 | CVE-2026-15353 | Medium | php84 8.4.27-r0, php84-common 8.4.27-r0, php84-ctype 8.4.27-r0, php84-curl 8.4.27-r0, php84-dom 8.4.27-r0, php84-fileinfo 8.4.27-r0, php84-fpm 8.4.27-r0, php84-gd 8.4.27-r0, php84-iconv 8.4.27-r0, php84-mbstring 8.4.27-r0, php84-mysqlnd 8.4.27-r0, php84-opcache 8.4.27-r0, php84-openssl 8.4.27-r0, php84-pdo 8.4.27-r0, php84-pdo_mysql 8.4.27-r0, php84-session 8.4.27-r0, php84-simplexml 8.4.27-r0, php84-tokenizer 8.4.27-r0, php84-xml 8.4.27-r0, php84-xmlreader 8.4.27-r0, php84-xmlwriter 8.4.27-r0, php84-zip 8.4.27-r0 | 8.4.28-r0 |
+| CVE-2026-1757 | Medium | libxml2 2.13.9-r2 | 2.13.9-r5 |
 | CVE-2026-35190 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-86137 | Medium | libxml2 2.13.9-r2 | 2.13.9-r4 |
 | CVE-2026-88822 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | 3.5.9-r1 |
 | CVE-2026-95690 | Medium | libcrypto3 3.5.9-r0, libssl3 3.5.9-r0 | No fix available |
+| CVE-2026-0989 | Low | libxml2 2.13.9-r2 | 2.13.9-r5 |
+| CVE-2026-0992 | Low | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-86141 | Low | libxml2 2.13.9-r2 | 2.13.9-r4 |
+| CVE-2026-133743 | Unknown | symfony/http-kernel v7.4.23 | 6.3.0, 6.4.0, 7.4.24, 3.0.0, 4.0.0, 5.0.0, 6.1.0, 6.2.0, 7.3.0, 8.1.0, 5.2.0, 5.4.57, 6.4.51, 7.1.0, 8.1.12, 5.1.0, 5.3.0, 5.4.0, 7.2.0, 7.4.0 |
+| CVE-2026-133746 | Unknown | symfony/routing v7.4.23 | 6.1.0, 6.2.0, 6.3.0, 8.1.0, 5.4.0, 6.4.51, 7.1.0, 7.4.0, 8.1.12, 3.0.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 7.3.0, 7.4.24, 4.0.0, 5.4.57, 6.4.0, 7.2.0 |
+| CVE-2026-133751 | Unknown | symfony/mailer v7.4.22 | 7.4.0, 7.4.24, 8.1.0, 8.1.12 |
+| CVE-2026-133754 | Unknown | symfony/routing v7.4.23 | 7.1.0, 7.3.0, 7.4.24, 5.0.0, 5.4.57, 6.3.0, 7.4.0, 5.3.0, 4.0.0, 5.2.0, 5.4.0, 6.4.51, 7.2.0, 8.1.0, 8.1.12, 3.0.0, 5.1.0, 6.1.0, 6.2.0, 6.4.0 |
+| CVE-2026-133755 | Unknown | symfony/mailer v7.4.22 | 8.1.0, 8.1.12, 7.4.0, 7.4.24 |
