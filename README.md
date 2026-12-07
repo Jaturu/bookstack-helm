@@ -1,6 +1,9 @@
 # bookstack-helm
 
-[![CI](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml) [![Security status](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/bookstack-helm/main/docs/security-status.json)](docs/security-status.md)
+[![CI](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml)
+[![Vulnerabilities](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/bookstack-helm/main/docs/security-status.json)](docs/security-status.md)
+[![Rescanned](https://img.shields.io/github/last-commit/Jaturu/bookstack-helm/main?path=docs%2Fsecurity-status.md&label=rescanned)](docs/security-status.md)
+[![Signed](https://img.shields.io/badge/signed-cosign%20keyless-blue)](docs/supply-chain.md#verifying-a-release-by-hand)
 
 A Helm chart and container image for running [BookStack](https://www.bookstackapp.com/)
 on Kubernetes: non-root, read-only root filesystems, and compatible with the
@@ -15,6 +18,9 @@ Each image platform is scanned (Grype + Trivy) before release, signed keyless
 with cosign, and published with SBOM, scan reports and provenance; the OCI chart
 is signed too. See [Supply chain](docs/supply-chain.md) and the weekly
 [security status](docs/security-status.md).
+
+<!-- security-table:start -->
+<!-- security-table:end -->
 
 ## Quick start
 
@@ -67,15 +73,15 @@ make test         # lint + template unit tests + schema validation
 make test-image   # build the image and run its contract tests
 make test-install # end-to-end install on a throwaway kind cluster
 make test-upgrade # install the latest published release, upgrade to this checkout
-make scan         # the release vulnerability gates, locally
+make scan         # vulnerability report, locally
 make lint         # helm lint
 make docs         # regenerate charts/bookstack/README.md (needs helm-docs)
 ```
 
-CI (`.github/workflows/ci.yaml`) runs the same tests and the vulnerability
-gates on every pull request. Merging to `main` runs `release.yaml`, which
+CI (`.github/workflows/ci.yaml`) runs the same tests and a vulnerability
+report on every pull request. Merging to `main` runs `release.yaml`, which
 publishes the image when `image/` or `appVersion` changed, and the chart when
-its `version` was bumped. `rescan.yaml` re-scans the published image weekly.
+its `version` was bumped. `rescan.yaml` re-scans the published image weekly and after each release.
 Dependabot keeps actions, base images and test tooling current.
 
 `charts/bookstack/README.md` is generated. Edit `README.md.gotmpl` or the

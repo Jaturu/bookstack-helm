@@ -1,5 +1,5 @@
 # Pull-request and main-branch checks: the same layers as `make test-all`,
-# plus the vulnerability gates the release applies.
+# plus a vulnerability report for the image.
 name: ci
 
 on:
@@ -151,7 +151,7 @@ jobs:
       - name: Image contract tests
         run: IMAGE=bookstack:dev tests/image-test.sh
 
-      # --- The release gates, applied before merge ---
+      # --- Vulnerability report, never blocks a merge ---
 
       - name: Generate SBOM
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
@@ -169,15 +169,14 @@ jobs:
           echo "SCANNERS_REF=${ref}" >> "$GITHUB_ENV"
           SCANNERS_REF="$ref" scripts/scan.sh sh -c 'trivy --version && grype version'
 
-      # Same policy as the release: block only on findings with a fix.
-      - name: Grype gate (fixable only)
+      - name: Grype report (fixable only)
         run: |
           scripts/scan.sh grype sbom:sbom.cyclonedx.json --config .grype-ignore.yaml \
-            --only-fixed --fail-on high --output table
+            --only-fixed --output table
 
       # The scanners container has no Docker daemon, so it reads a saved copy.
-      - name: Trivy gate (fixable only)
+      - name: Trivy report (fixable only)
         run: |
           docker save bookstack:dev -o bookstack-dev.tar
           scripts/scan.sh trivy image --input bookstack-dev.tar --format table \
-            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+            --severity HIGH,CRITICAL --ignore-unfixed

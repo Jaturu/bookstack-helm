@@ -51,10 +51,8 @@ Per platform, in `build-platform`:
 1. Build for that platform alone and push it by digest, with no tag.
 2. Resolve the image manifest digest from the pushed object.
 3. Generate a CycloneDX SBOM with Syft against that image.
-4. Scan with Grype, applying `.grype-ignore.yaml`, once for a full report and
-   once as a gate on fixable High or above.
-5. Scan with Trivy, once for a full report and once as a gate on fixable HIGH
-   and CRITICAL.
+4. Scan with Grype, applying `.grype-ignore.yaml`.
+5. Scan with Trivy.
 6. On amd64 only, scan the source tree, including the rendered Helm chart, for
    secrets and misconfiguration with Trivy.
 7. Attach the SBOM and both reports to that platform's image digest.
@@ -91,7 +89,7 @@ QEMU, so arm64 builds take as long as amd64.
 **Scanning per platform.** The two platform images do not contain identical
 packages. A scan of a multi-platform reference resolves to the scanner's own
 architecture and silently ignores the other, so each platform is scanned on
-its own runner and a gate failure on either stops the release.
+its own runner.
 
 **Digest-scoped work before any release tag.** Promotion and release tags are
 the irreversible parts. Signing depends on external services, so it happens
@@ -124,17 +122,11 @@ the index, because that carries the attestations into the published image.
 **Waiting before verification.** The registry does not serve a freshly written
 referrer immediately. The verify step retries, bounded by a timeout.
 
-**Gates block on fixable findings only.** A distribution can leave a High or
-Critical CVE unfixed for a while, or mark it won't-fix. Nothing in the image
-can be upgraded to clear those, so a gate on them would fail a build until
-the distribution acts. The gates therefore run with Grype
-`only-fixed` and Trivy `--ignore-unfixed`: a release stops only when a fixed
-package exists and the image does not have it. A rebuild normally clears that.
-
-Each scanner runs twice: once without the filter for the full report, once
-with it as the gate. The full reports keep every finding, unfixed ones
-included, and Grype still records suppressed findings under `ignoredMatches`
-with the rule that hid them. The release report and status page show them all.
+**Findings never block a release.** A rebuild usually carries more fixes than the
+image it replaces, so stopping it over a remaining finding would keep the older
+image in use. The full reports keep every finding. Grype records suppressed ones
+under `ignoredMatches` with the rule that hid them. The release report and
+status page show them all.
 
 **Reading Alpine scan results.** Alpine's security database mainly records
 vulnerabilities that already have a fixed package. Unfixed ones are reported
@@ -143,12 +135,13 @@ counts on the Alpine image therefore reflect both a smaller, faster-patched
 package set and less data about unfixed issues; they are not a guarantee that
 nothing is open.
 
-**The status page uses the same split.** The weekly verdict turns red only
-for High or Critical findings with a fix available. Unfixed High or Critical
-findings give a yellow badge and are listed, so they stay visible. A fix
-known to either scanner makes a vulnerability fixable.
+**Issues for findings with a fix.** The re-scan opens a GitHub issue for each High
+or Critical finding that has a fix and closes it once a re-scan no longer finds
+it. Findings without a fix are listed on the status page. A fix known to either
+scanner makes a vulnerability fixable.
 
-The page and badge count distinct vulnerabilities. Grype and Trivy on two
+The badge and the README table show Grype's counts. The page has both scanners'
+findings and counts distinct vulnerabilities. Grype and Trivy on two
 platforms name most CVEs four times; each is counted once, at the higher
 severity the scanners give it, and each platform's table lists it once.
 
@@ -158,7 +151,7 @@ Add a rule to [`.grype-ignore.yaml`](../.grype-ignore.yaml) with a `reason`
 that names the tracking issue. The rule and reason show up in every release
 report and on the status page, so an accepted finding is visible rather than
 hidden. Retire the rule when a fix reaches a version the image can move to.
-Trivy gates independently and does not read the Grype ignore file.
+Trivy does not read the Grype ignore file.
 
 ## Verifying a release by hand
 
@@ -221,11 +214,11 @@ COSIGN_EXPERIMENTAL=1 cosign verify ghcr.io/jaturu/charts/bookstack:0.1.0 \
 ## Is the current release safe to run today
 
 [`security-status.md`](security-status.md) answers that. The `rescan` workflow
-rewrites it weekly (Mondays) and on demand: it pulls the CycloneDX SBOM attached
-to each platform of `latest`, re-scans it with Grype and Trivy using the same
-`.grype-ignore.yaml`, and commits the page and its badge. A fixable High or
-Critical finding turns the run red after the page is committed. The file's git history
-records when each finding appeared or went away.
+rewrites it every Monday, after each release and on demand. It pulls the
+CycloneDX SBOM attached to each platform of `latest` and re-scans it with Grype
+and Trivy using the same `.grype-ignore.yaml`. It also scans the stock PHP images
+in the README table. Then it commits the page, the badge and the table. The
+file's git history records when each finding appeared or went away.
 
 The GitHub Release pages are the opposite: snapshots of what was known at build
 time, which never change. Neither those pages nor the ORAS attachments are

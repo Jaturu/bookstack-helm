@@ -5,6 +5,9 @@ The release report published with a version is a snapshot and never changes.
 This page is rewritten on a schedule by re-scanning the SBOM already attached
 to the published image, so it answers whether the current release is safe to
 run today rather than what was known when it was built.
+
+It also writes the README table that compares the image with stock PHP
+images, and the issues to file for High and Critical findings with a fix.
 """
 
 from __future__ import annotations
@@ -25,6 +28,10 @@ from scripts.render_release_report import (
 # below is the steady state and would make the verdict meaningless.
 ACTIONABLE = ("Critical", "High")
 
+COLUMNS = ("Critical", "High", "Medium", "Low")
+README_START = "<!-- security-table:start -->"
+README_END = "<!-- security-table:end -->"
+
 
 def _rank(severity: str) -> int:
     try:
@@ -38,7 +45,7 @@ def _merge(findings: list[dict]) -> list[dict]:
 
     Two scanners on two platforms report most CVEs four times. Where the
     reports disagree, the entry takes the higher severity and any fix one of
-    them knows, because either scanner's gate fails on what it sees.
+    them knows.
     """
     merged: dict[str, dict] = {}
     for item in findings:
@@ -125,21 +132,77 @@ def scanned_at(summaries: list[PlatformSummary]) -> str:
     )
 
 
-def badge(summaries: list[PlatformSummary]) -> dict:
-    """The verdict in the shields.io endpoint schema, for the README badge."""
-    actionable, unfixed, everything = _counts(summaries)
-    if actionable:
-        message, color = f"{actionable} High or Critical, action needed", "red"
-    elif unfixed:
-        message, color = f"no fixable High or Critical, {unfixed} unfixed", "yellow"
-    elif everything:
-        message, color = f"no High or Critical, {everything} lower", "brightgreen"
-    else:
-        message, color = "no findings", "brightgreen"
+def severity_counts(findings: list[dict]) -> tuple[int, ...]:
+    return tuple(sum(1 for f in findings if f["severity"] == c) for c in COLUMNS)
 
-    checked = scanned_at(summaries)
-    label = f"scanned {checked[:10]}" if checked else "security status"
-    return {"schemaVersion": 1, "label": label, "message": message, "color": color}
+
+def badge(summaries: list[PlatformSummary]) -> dict:
+    """Grype's counts over all platforms in the shields.io endpoint schema.
+
+    Grype only, so the badge agrees with the README table beside it.
+    """
+    counts = severity_counts(_merge([f for s in summaries for f in s.grype["findings"]]))
+    colors = ("red", "orange", "yellow", "yellowgreen")
+    color = next((c for c, n in zip(colors, counts, strict=True) if n), "brightgreen")
+    message = ", ".join(f"{n} {c.lower()}" for n, c in zip(counts, COLUMNS, strict=True))
+    return {"schemaVersion": 1, "label": "vulnerabilities", "message": message, "color": color}
+
+
+def grype_counts(doc: dict) -> tuple[int, ...]:
+    """Counts from one raw Grype report, each vulnerability once."""
+    seen: dict[str, str] = {}
+    for match in doc.get("matches") or []:
+        vuln = match["vulnerability"]
+        severity = vuln.get("severity") or "Unknown"
+        if _rank(severity) < _rank(seen.get(vuln["id"], "")):
+            seen[vuln["id"]] = severity
+    return severity_counts([{"severity": s} for s in seen.values()])
+
+
+def readme_table(rows: list[tuple[str, tuple[int, ...]]], checked: str) -> str:
+    """The comparison table. The least vulnerable row, worst severity first, is bold."""
+    best = min(counts for _, counts in rows)
+    out = ["| Image | " + " | ".join(COLUMNS) + " |", "|---|" + "---|" * len(COLUMNS)]
+    for name, counts in rows:
+        cells = [f"`{cell(name)}`", *map(str, counts)]
+        if counts == best:
+            cells = [f"**{c}**" for c in cells]
+        out.append("| " + " | ".join(cells) + " |")
+    out += [
+        "",
+        f"Known vulnerabilities for linux/amd64 found by Grype on {checked[:10]}. Each one counts "
+        "once. The first row is the whole image including the application. The other rows are "
+        "stock PHP images with no application in them. Re-scanned weekly and after every release. "
+        "[Full findings](docs/security-status.md) from Grype and Trivy.",
+    ]
+    return "\n".join(out)
+
+
+def replace_block(text: str, block: str) -> str:
+    start, end = text.find(README_START), text.find(README_END)
+    if start < 0 or end < start:
+        raise ValueError("README markers not found")
+    return text[: start + len(README_START)] + "\n" + block + "\n" + text[end:]
+
+
+def issues(summaries: list[PlatformSummary], tag: str) -> list[dict]:
+    """High and Critical findings with a fix. The workflow matches open issues
+    on the title, so it never carries a version."""
+    out = []
+    for item in _distinct(summaries):
+        if item["severity"] not in ACTIONABLE or not item["fix"]:
+            continue
+        names = sorted({p.split(" ", 1)[0] for p in item["packages"]})
+        shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        body = (
+            f"The re-scan of release `{tag}` found {item['id']} ({item['severity']}) in "
+            f"{', '.join(f'`{p}`' for p in item['packages'])}. Fixed in {item['fix']}.\n\n"
+            "For an Alpine package, run the release workflow with force-image. A PHP library "
+            "bundled with the application needs a newer application release.\n\n"
+            "This issue closes itself once a re-scan no longer finds it."
+        )
+        out.append({"title": f"{item['id']} in {shown}", "body": body})
+    return out
 
 
 def render_status(
@@ -224,6 +287,21 @@ def _load(path: Path) -> dict:
     return json.loads(path.read_text())
 
 
+def _load_grype(path: Path) -> dict:
+    """Grype names PHP libraries' findings by GHSA ID and Trivy by CVE ID. Use
+    the CVE when there is exactly one, so the two merge into one finding."""
+    doc = _load(path)
+    for match in doc.get("matches") or []:
+        cves = {
+            related["id"]
+            for related in match.get("relatedVulnerabilities") or []
+            if related["id"].startswith("CVE-")
+        }
+        if match["vulnerability"]["id"].startswith("GHSA-") and len(cves) == 1:
+            match["vulnerability"]["id"] = cves.pop()
+    return doc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
@@ -235,7 +313,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--expect-platforms", type=int)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--badge", type=Path, help="Also write the verdict as a shields.io endpoint JSON file.")
+    parser.add_argument("--badge", type=Path, help="Also write the counts as a shields.io endpoint JSON file.")
+    parser.add_argument("--readme", type=Path, help="Rewrite the comparison table in this README.")
+    parser.add_argument(
+        "--reference", action="append", default=[], metavar="NAME=GRYPE_JSON",
+        help="A stock image's Grype report, for the comparison table.",
+    )
+    parser.add_argument("--issues", type=Path, help="Write the issues to file as JSON.")
     args = parser.parse_args(argv)
 
     summaries = []
@@ -248,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
                 slug=slug,
                 digest=digest,
                 sbom=_load(args.reports_dir / f"sbom.cyclonedx.{slug}.json"),
-                grype=_load(args.reports_dir / f"grype-report.{slug}.json"),
+                grype=_load_grype(args.reports_dir / f"grype-report.{slug}.json"),
                 trivy=_load(args.reports_dir / f"trivy-report.{slug}.json"),
             )
         )
@@ -266,6 +350,16 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(body)
     if args.badge:
         args.badge.write_text(json.dumps(badge(summaries), indent=2) + "\n")
+    if args.readme:
+        own = _load_grype(args.reports_dir / "grype-report.linux-amd64.json")
+        rows = [(f"{args.image}:{args.tag}", grype_counts(own))]
+        for entry in args.reference:
+            name, _, path = entry.partition("=")
+            rows.append((name, grype_counts(_load_grype(Path(path)))))
+        table = readme_table(rows, scanned_at(summaries))
+        args.readme.write_text(replace_block(args.readme.read_text(), table))
+    if args.issues:
+        args.issues.write_text(json.dumps(issues(summaries, args.tag), indent=2) + "\n")
     return 0
 
 
