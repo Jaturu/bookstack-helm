@@ -28,7 +28,7 @@ The settings a typical install changes:
 
 ```yaml
 image:
-  tag: v26.09.2-2                  # pin a build; the default follows <appVersion>
+  tag: v26.12-1                    # pin a build; the default follows <appVersion>
 
 bookstack:
   appUrl: https://wiki.example.com

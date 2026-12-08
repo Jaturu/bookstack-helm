@@ -1,6 +1,6 @@
 # bookstack
 
-![Version: 0.1.5](https://img.shields.io/badge/Version-0.1.5-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.09.3](https://img.shields.io/badge/AppVersion-v26.09.3-informational?style=flat-square)
+![Version: 0.2.0](https://img.shields.io/badge/Version-0.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.12](https://img.shields.io/badge/AppVersion-v26.12-informational?style=flat-square)
 
 BookStack wiki on a non-root php-fpm image with an nginx-unprivileged sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute support.
 
@@ -27,7 +27,7 @@ purpose-built, non-root image and is designed to pass the Kubernetes
 ## Installing
 
 ```console
-helm repo add bookstack https://jaturu.github.io/bookstack-helm
+helm repo add bookstack https://jaturu.github.io/bookstack-wolfi
 helm repo update
 helm install wiki bookstack/bookstack \
   --namespace bookstack --create-namespace \
@@ -37,7 +37,7 @@ helm install wiki bookstack/bookstack \
 Or install straight from the OCI registry, without `helm repo add`:
 
 ```console
-helm install wiki oci://ghcr.io/jaturu/charts/bookstack --version 0.1.5 \
+helm install wiki oci://ghcr.io/jaturu/charts/bookstack --version 0.2.0 \
   --namespace bookstack --create-namespace \
   --set bookstack.appUrl=https://wiki.example.com
 ```
@@ -94,14 +94,14 @@ ingress:
 
 | Guide | Covers |
 |-------|--------|
-| [Installing](https://github.com/Jaturu/bookstack-helm/blob/main/docs/installing.md) | A production install behind a gateway, from namespace to first login |
-| [Architecture](https://github.com/Jaturu/bookstack-helm/blob/main/docs/architecture.md) | Pod layout, volumes, security model, probes |
-| [Storage](https://github.com/Jaturu/bookstack-helm/blob/main/docs/storage.md) | Upload storage modes and their permission behaviour, S3 / ObjectBucketClaim |
-| [Database](https://github.com/Jaturu/bookstack-helm/blob/main/docs/database.md) | Built-in vs external database, secrets, backup and restore |
-| [Exposure](https://github.com/Jaturu/bookstack-helm/blob/main/docs/exposure.md) | HTTPRoute and Ingress, TLS, trusted proxies, upload size limits |
-| [Email](https://github.com/Jaturu/bookstack-helm/blob/main/docs/email.md) | SMTP settings, the password Secret, testing |
-| [Upgrading](https://github.com/Jaturu/bookstack-helm/blob/main/docs/upgrading.md) | BookStack and MariaDB upgrades, what uninstall leaves behind |
-| [Image](https://github.com/Jaturu/bookstack-helm/blob/main/docs/image.md) | How the container image is built and versioned |
+| [Installing](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/installing.md) | A production install behind a gateway, from namespace to first login |
+| [Architecture](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/architecture.md) | Pod layout, volumes, security model, probes |
+| [Storage](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/storage.md) | Upload storage modes and their permission behaviour, S3 / ObjectBucketClaim |
+| [Database](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/database.md) | Built-in vs external database, secrets, backup and restore |
+| [Exposure](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/exposure.md) | HTTPRoute and Ingress, TLS, trusted proxies, upload size limits |
+| [Email](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/email.md) | SMTP settings, the password Secret, testing |
+| [Upgrading](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/upgrading.md) | BookStack and MariaDB upgrades, what uninstall leaves behind |
+| [Image](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/image.md) | How the container image is built and versioned |
 
 ## Uninstalling
 
@@ -111,7 +111,7 @@ helm uninstall wiki -n bookstack
 
 By design this **keeps** the `APP_KEY` and MariaDB Secrets, the uploads PVC and
 the MariaDB data PVC. Delete them explicitly to remove all data — see
-[Upgrading](https://github.com/Jaturu/bookstack-helm/blob/main/docs/upgrading.md#uninstalling).
+[Upgrading](https://github.com/Jaturu/bookstack-wolfi/blob/main/docs/upgrading.md#uninstalling).
 
 ## Requirements
 
