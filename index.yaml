@@ -8,7 +8,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: 530f13913aca01c04ad54445f2683214e504966d98470a85b44003f816499995
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -20,11 +20,11 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.5/bookstack-0.1.5.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.5/bookstack-0.1.5.tgz
     version: 0.1.5
   - apiVersion: v2
     appVersion: v26.09.3
@@ -33,7 +33,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: 9b37f1c1d526eca1a3104b26d5f1ed5022776db79f7a4594a4d0406758d64971
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -45,11 +45,11 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.4/bookstack-0.1.4.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.4/bookstack-0.1.4.tgz
     version: 0.1.4
   - apiVersion: v2
     appVersion: v26.09.2
@@ -58,7 +58,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: 16eca8d4defe0d68a847a144f68b77e9dced0b04b82917f984acc67009df9f32
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -70,11 +70,11 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.3/bookstack-0.1.3.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.3/bookstack-0.1.3.tgz
     version: 0.1.3
   - apiVersion: v2
     appVersion: v26.09.2
@@ -83,7 +83,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: b902738ae78d988b636b056722e78648cd802fb8185c865240e7e88e38a50a23
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -95,11 +95,11 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.2/bookstack-0.1.2.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.2/bookstack-0.1.2.tgz
     version: 0.1.2
   - apiVersion: v2
     appVersion: v26.09.2
@@ -108,7 +108,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: 44a232fb65d8447a2c88a59ef63dc7dcdda451d11f60c438765bcd0fb3898bc1
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -120,11 +120,11 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.1/bookstack-0.1.1.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.1/bookstack-0.1.1.tgz
     version: 0.1.1
   - apiVersion: v2
     appVersion: v26.09.2
@@ -133,7 +133,7 @@ entries:
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
       support.
     digest: eddea2b51df9a2eab629b79643ae4609095cab18257b76348b64339f483916b7
-    home: https://github.com/Jaturu/bookstack-helm
+    home: https://github.com/Jaturu/bookstack-wolfi
     keywords:
     - bookstack
     - wiki
@@ -145,10 +145,10 @@ entries:
       url: https://github.com/Jaturu
     name: bookstack
     sources:
-    - https://github.com/Jaturu/bookstack-helm
+    - https://github.com/Jaturu/bookstack-wolfi
     - https://codeberg.org/bookstack/bookstack
     type: application
     urls:
-    - https://github.com/Jaturu/bookstack-helm/releases/download/bookstack-0.1.0/bookstack-0.1.0.tgz
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.0/bookstack-0.1.0.tgz
     version: 0.1.0
 generated: "2026-11-24T18:16:18.078497021Z"
