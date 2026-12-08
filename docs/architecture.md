@@ -32,7 +32,7 @@ For every configurable value see the
 
 | Workload | Kind | Image |
 |----------|------|-------|
-| BookStack | Deployment, `Recreate` strategy | `ghcr.io/jaturu/bookstack` (php-fpm) + `nginxinc/nginx-unprivileged` |
+| BookStack | Deployment, `Recreate` strategy | `ghcr.io/jaturu/bookstack` (php-fpm) + `nginx/nginx-unprivileged` |
 | MariaDB *(optional)* | StatefulSet, 1 replica | `mariadb` (official) |
 
 ### Why two containers

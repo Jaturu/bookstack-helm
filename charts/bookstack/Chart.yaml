@@ -6,7 +6,7 @@ description: >-
 type: application
 
 # Chart version (SemVer) – bump on every chart change.
-version: 0.2.0
+version: 0.2.1
 
 # The published image this chart deploys and is tested with. It is the default
 # image tag. image/VERSION sets what the next image is built from.

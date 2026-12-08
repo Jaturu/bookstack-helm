@@ -1,6 +1,6 @@
 # bookstack
 
-![Version: 0.2.0](https://img.shields.io/badge/Version-0.2.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.12](https://img.shields.io/badge/AppVersion-v26.12-informational?style=flat-square)
+![Version: 0.2.1](https://img.shields.io/badge/Version-0.2.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v26.12](https://img.shields.io/badge/AppVersion-v26.12-informational?style=flat-square)
 
 BookStack wiki on a non-root php-fpm image with an nginx-unprivileged sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute support.
 
@@ -37,7 +37,7 @@ helm install wiki bookstack/bookstack \
 Or install straight from the OCI registry, without `helm repo add`:
 
 ```console
-helm install wiki oci://ghcr.io/jaturu/charts/bookstack --version 0.2.0 \
+helm install wiki oci://ghcr.io/jaturu/charts/bookstack --version 0.2.1 \
   --namespace bookstack --create-namespace \
   --set bookstack.appUrl=https://wiki.example.com
 ```
@@ -193,7 +193,7 @@ Kubernetes: `>=1.29.0-0`
 | nameOverride | string | `""` | Override the chart name used in resource names. |
 | nginx.image.digest | string | `""` | Optional nginx image digest (sha256:...). Takes precedence over tag. |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` | nginx image pull policy. |
-| nginx.image.repository | string | `"docker.io/nginxinc/nginx-unprivileged"` | nginx sidecar image repository. |
+| nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` | nginx sidecar image repository. |
 | nginx.image.tag | string | `"1.30-alpine"` | nginx sidecar image tag (1.30 = current stable branch). |
 | nginx.port | int | `8080` | Container port nginx listens on (unprivileged, >1024). |
 | nodeSelector | object | `{}` | Node selector for the BookStack pod. |
