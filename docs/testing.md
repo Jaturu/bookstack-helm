@@ -132,7 +132,7 @@ request and push to `main`:
 |-----|------|
 | `lint` | shellcheck, ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart); on pull requests also `ct lint` (Chart.yaml schema, yamllint, **chart version bump required** when the chart changed) |
-| `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, then a report of fixable findings from Grype and Trivy that never blocks |
+| `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, an offline rebuild of the apk, then a report of fixable findings from Grype and Trivy that never blocks |
 
 [`.github/workflows/install.yaml`](../.github/workflows/install.yaml) runs
 `tests/install.sh` on kind, as two parallel jobs: a fresh install, and an

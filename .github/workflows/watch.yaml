@@ -1,0 +1,66 @@
+name: watch
+
+# Daily: opens a pull request when BookStack has a new release, with the version,
+# its commit and the newest build packages filled in. An open one is updated.
+on:
+  schedule:
+    - cron: "41 6 * * *"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      pins:
+        description: Update the pinned build packages even without a new release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # actions: start ci on the branch, since a pull request opened with this
+    # token does not start it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check for a new release
+        env:
+          PINS: ${{ inputs.pins }}
+        run: |
+          set --
+          [ "$PINS" != true ] || set -- --pins
+          python3 -m scripts.watch --summary "$RUNNER_TEMP/summary.md" "$@"
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then echo "Nothing to change."; exit 0; fi
+          branch=watch/bookstack
+          title="$(sed -n '1s/^# //p' "$RUNNER_TEMP/summary.md")"
+          tail -n +3 "$RUNNER_TEMP/summary.md" > "$RUNNER_TEMP/body.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -qam "$title"
+          if git fetch -q origin "$branch" 2>/dev/null && git diff --quiet FETCH_HEAD HEAD; then
+            echo "The open pull request already has this change."; exit 0
+          fi
+          git push -f origin "$branch"
+          if [ "$(gh pr view "$branch" --json state --jq .state 2>/dev/null)" = OPEN ]; then
+            gh pr edit "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          gh workflow run ci.yaml --ref "$branch"

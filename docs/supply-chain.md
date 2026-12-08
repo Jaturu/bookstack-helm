@@ -32,7 +32,9 @@ Each image release carries:
 | Signature | Sigstore bundle (keyless) | OCI referrer on the manifest and on each platform image |
 | SBOM attestation | in-toto SPDX from apko, signed keyless | OCI referrer on each platform image |
 | Provenance attestation | in-toto SLSA, GitHub | GitHub attestations API, and OCI referrer on the index |
-| Lock file | apko JSON, every package with its checksum | GitHub Release assets `apko.lock.json` and `apko-dev.lock.json` |
+| Lock files | apko JSON, every package with its checksum | GitHub Release assets `apko.lock.json` and `apko-dev.lock.json` |
+| BookStack apks, public keys and `SHA256SUMS` | apk with GitHub provenance, see [Rebuilding a release](rebuilding.md) | GitHub Release assets |
+| Inputs archive | everything the build downloaded, signed keyless | `ghcr.io/jaturu/bookstack-inputs:<version>-<build>` |
 | SBOM and scan reports (not for `-dev`) | CycloneDX and raw Grype / Trivy JSON | OCI referrer on each platform image, and GitHub Release assets |
 
 The OCI chart is signed the same way. Every image release also has a GitHub
@@ -50,6 +52,10 @@ pushes only the staging tags.
    trust the package.
 2. `build-image` writes the apko lock files, assembles both platforms of the image
    and its `-dev` variant, and pushes each index by digest with a staging tag.
+
+`rebuild` then takes everything the build downloaded, repeats the apk build without
+network on a second runner per architecture, and assembles both images again. A
+difference stops the release.
 
 Per platform of the minimal image, in `scan`:
 
@@ -194,6 +200,12 @@ oras pull ghcr.io/jaturu/bookstack@sha256:<platform digest> -o ./out
 | `sbom.cyclonedx.<platform>.json` | CycloneDX SBOM |
 | `grype-report.<platform>.json` | Grype findings, including `ignoredMatches` |
 | `trivy-report.<platform>.json` | Trivy findings |
+
+Provenance of the BookStack apk attached to a release:
+
+```console
+gh attestation verify bookstack-26.12-r0.x86_64.apk --repo Jaturu/bookstack-wolfi
+```
 
 apko SBOM attestation (on platform digests):
 

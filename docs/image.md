@@ -64,8 +64,8 @@ images, both pinned by digest.
    `bootstrap/cache/` and `public/uploads/` belong to uid 33.
 3. Writes an SPDX SBOM per architecture.
 
-The same commit, signing key and Wolfi packages give a byte-identical apk. Each
-release includes its lock files as `apko.lock.json` and `apko-dev.lock.json`.
+The build packages are pinned, so a rebuild gives an apk with the same contents.
+[Rebuilding a release](rebuilding.md) has the commands to check one.
 
 ## PHP configuration and load order
 
@@ -103,17 +103,22 @@ BookStack's own CI tests the release against.
 
 ## Releasing a new BookStack version
 
+The `watch` workflow looks for a new BookStack release every day and opens a pull
+request. It updates `image/VERSION`, the pinned commit, the build packages, the PHP
+version and the image tag in `compose/`.
+
 1. Read the BookStack release notes, especially for changed requirements (PHP
-   version, extensions).
-2. Edit `image/VERSION`. Set `vars.commit` in `image/bookstack.yaml` to the commit
-   of the new tag:
-   `git ls-remote https://source.bookstackapp.com/bookstack.git 'v26.12^{}'`.
-3. If requirements changed, adjust `vars.php` or the extension lists in
+   version, extensions). If extensions changed, adjust the lists in
    `image/bookstack.yaml`.
-4. Update the image tag in `compose/`, then run `make test-image`.
-5. Merge. The `image` workflow publishes the image.
-6. Then edit `appVersion` in `charts/bookstack/Chart.yaml`, bump the chart `version`,
+2. Merge the pull request. The `image` workflow publishes the image.
+3. Then edit `appVersion` in `charts/bookstack/Chart.yaml`, bump the chart `version`,
    and run `make test test-install test-upgrade`. Merging that releases the chart.
+
+To do the first part by hand, run `python3 -m scripts.watch --summary /dev/stdout`.
+With `--pins` it updates the build packages without a new release.
+
+The pinned packages only build the apk. The image always gets Wolfi's newest
+packages, so a rebuild picks up security updates without changing the pins.
 
 ## Publishing and verification
 

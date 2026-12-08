@@ -2,8 +2,8 @@ name: image
 
 # melange builds the apk natively per arch, apko assembles the minimal and -dev
 # images from lock files and pushes them by digest, then each platform of the
-# minimal image is scanned. On main, publish signs both, claims the build number
-# and promotes them to <version>-<build>, <version> and latest. See docs/supply-chain.md.
+# minimal image is scanned. rebuild repeats the build offline on other runners
+# and compares. On main, publish signs and tags it all. See docs/supply-chain.md.
 on:
   push:
     branches: [main]
@@ -53,13 +53,16 @@ jobs:
       - name: Build the apk
         run: image/build.sh apk "${{ matrix.arch }}"
 
-      - name: Upload the apk and public key
+      - name: Upload the apk, public key and build inputs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: apk-${{ matrix.arch }}
           path: |
             image/out/packages/
             image/out/melange-*.rsa.pub
+            image/out/SHA256SUMS.*
+            image/out/build-*.log
+            ${{ matrix.arch == 'x86_64' && 'image/out/composer.tar.gz' || '' }}
           if-no-files-found: error
           retention-days: 1
 
@@ -126,6 +129,48 @@ jobs:
             image/out/sbom-*/
           if-no-files-found: error
           retention-days: 1
+
+      - name: Collect the inputs archive
+        run: image/inputs.sh
+
+      - name: Upload the inputs archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: inputs
+          path: image/out/inputs/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  # -------------------------------------- rebuild offline, then compare
+  rebuild:
+    name: rebuild ${{ matrix.arch }}
+    needs: build-image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Download the inputs archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: inputs
+          path: inputs
+
+      - name: Rebuild the apk
+        run: image/rebuild.sh offline inputs
+
+      - name: Reassemble the images, both platforms
+        if: matrix.arch == 'x86_64'
+        run: image/rebuild.sh image inputs
 
   # -------------------------------------------------- scan, per platform
   scan:
@@ -245,7 +290,7 @@ jobs:
   # ----------------------------------------------- sign, promote, report
   publish:
     name: sign and publish
-    needs: [build-image, scan]
+    needs: [build-image, scan, rebuild]
     # Run by hand on a branch, the workflow builds and scans but publishes nothing.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -293,6 +338,30 @@ jobs:
           name: apko
           path: /tmp/apko
 
+      - name: Download the inputs archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: inputs
+          path: /tmp/inputs
+
+      # The apks share a file name in the build, so the assets carry the platform.
+      - name: Prepare the rebuild files for the release
+        run: |
+          mkdir /tmp/assets
+          for dir in /tmp/inputs/image/packages/*/; do
+            arch="$(basename "$dir")"
+            for apk in "$dir"bookstack-*.apk; do
+              cp "$apk" "/tmp/assets/$(basename "$apk" .apk).${arch}.apk"
+            done
+          done
+          cp /tmp/inputs/image/melange-*.rsa.pub /tmp/assets/
+          cp /tmp/apko/bookstack.lock.json /tmp/assets/apko.lock.json
+          cp /tmp/apko/bookstack-dev.lock.json /tmp/assets/apko-dev.lock.json
+          cd /tmp/assets
+          sha256sum --ignore-missing -c /tmp/inputs/image/SHA256SUMS
+          { cat /tmp/inputs/image/SHA256SUMS; sha256sum melange-*.rsa.pub apko*.lock.json; } > SHA256SUMS
+          cat SHA256SUMS
+
       - name: GHCR login
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
@@ -309,6 +378,11 @@ jobs:
         uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532  # v4.1.3
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Install oras
+        uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128  # v2.0.4
+        with:
+          version: ${{ env.ORAS_VERSION }}
 
       # Digest-scoped work runs first. Nothing below publishes a release tag
       # until the build number is claimed, so a failure here is safe to retry.
@@ -359,6 +433,24 @@ jobs:
           subject-digest: ${{ env.DEV_INDEX }}
           push-to-registry: true
 
+      - name: Build provenance attestation for the apks (GitHub)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: /tmp/assets/*.apk
+
+      - name: Push and sign the inputs archive
+        id: inputs
+        working-directory: /tmp/inputs
+        run: |
+          digest="$(oras push "${IMAGE}-inputs:sha-${GITHUB_SHA::7}" \
+            --artifact-type application/vnd.bookstack-wolfi.inputs.v1 \
+            --annotation "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --annotation "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --format go-template='{{.digest}}' \
+            SHA256SUMS build-packages.*.txt bookstack.git.tar.gz composer.tar.gz apks/ image/)"
+          cosign sign --yes "${IMAGE}-inputs@${digest}"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
       # --- Publishing starts here. Everything below writes a tag. ---
 
       # Claim the build number before publishing anything: a failure after
@@ -377,6 +469,7 @@ jobs:
         env:
           TAG: ${{ steps.rel.outputs.tag }}
           APP: ${{ steps.rel.outputs.app }}
+          INPUTS: ${{ steps.inputs.outputs.digest }}
         run: |
           # <version>-<build> is immutable. Only a genuine not-found counts
           # as absent; a rate limit, 5xx or DNS failure stops the release.
@@ -387,6 +480,7 @@ jobs:
             echo "Could not establish whether ${TAG} exists: ${err}" >&2
             exit 1
           fi
+          crane tag "${IMAGE}-inputs@${INPUTS}" "$TAG"
           # <version> moves to each rebuild of the same BookStack release. The
           # chart's default tag is one of these.
           for tag in "$TAG" "$APP" latest; do
@@ -414,8 +508,6 @@ jobs:
             --reports-dir /tmp/reports "$@" \
             --expect-platforms 2 \
             --output /tmp/release-body.md
-          cp /tmp/apko/bookstack.lock.json /tmp/reports/apko.lock.json
-          cp /tmp/apko/bookstack-dev.lock.json /tmp/reports/apko-dev.lock.json
           # --latest=false: "Latest release" stays with the chart releases.
           gh release create "image-${TAG}" --title "Image ${TAG}" --latest=false \
-            --notes-file /tmp/release-body.md /tmp/reports/*.json
+            --notes-file /tmp/release-body.md /tmp/reports/*.json /tmp/assets/*

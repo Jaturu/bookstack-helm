@@ -30,6 +30,8 @@ package:
 vars:
   # The newest PHP that BookStack's own CI tests this release against.
   php: "8.6"
+  # The PHP packages the apk is built with. The image gets the newest ones.
+  php-build: 8.6.0-r0
   # The commit the release tag points to. Change it together with image/VERSION.
   commit: ff375a7a05f8699b97c7d0013b6148bf9a8453ad
 
@@ -39,30 +41,31 @@ environment:
       - https://packages.wolfi.dev/os
     keyring:
       - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    # Pinned, so the apk can be rebuilt. The watch workflow updates the versions.
     # The runtime extensions again, so composer install fails if one is missing.
     packages:
-      - busybox
-      - ca-certificates-bundle
-      - composer
-      - git
-      - php-${{vars.php}}
-      - php-${{vars.php}}-ctype
-      - php-${{vars.php}}-curl
-      - php-${{vars.php}}-dom
-      - php-${{vars.php}}-fileinfo
-      - php-${{vars.php}}-gd
-      - php-${{vars.php}}-iconv
-      - php-${{vars.php}}-mbstring
-      - php-${{vars.php}}-mysqlnd
-      - php-${{vars.php}}-openssl
-      - php-${{vars.php}}-pdo
-      - php-${{vars.php}}-pdo_mysql
-      - php-${{vars.php}}-phar
-      - php-${{vars.php}}-simplexml
-      - php-${{vars.php}}-xml
-      - php-${{vars.php}}-xmlreader
-      - php-${{vars.php}}-xmlwriter
-      - php-${{vars.php}}-zip
+      - busybox=1.38.0-r4
+      - ca-certificates-bundle=20261118-r0
+      - composer=2.11.3-r0
+      - git=2.56.1-r4
+      - php-${{vars.php}}=${{vars.php-build}}
+      - php-${{vars.php}}-ctype=${{vars.php-build}}
+      - php-${{vars.php}}-curl=${{vars.php-build}}
+      - php-${{vars.php}}-dom=${{vars.php-build}}
+      - php-${{vars.php}}-fileinfo=${{vars.php-build}}
+      - php-${{vars.php}}-gd=${{vars.php-build}}
+      - php-${{vars.php}}-iconv=${{vars.php-build}}
+      - php-${{vars.php}}-mbstring=${{vars.php-build}}
+      - php-${{vars.php}}-mysqlnd=${{vars.php-build}}
+      - php-${{vars.php}}-openssl=${{vars.php-build}}
+      - php-${{vars.php}}-pdo=${{vars.php-build}}
+      - php-${{vars.php}}-pdo_mysql=${{vars.php-build}}
+      - php-${{vars.php}}-phar=${{vars.php-build}}
+      - php-${{vars.php}}-simplexml=${{vars.php-build}}
+      - php-${{vars.php}}-xml=${{vars.php-build}}
+      - php-${{vars.php}}-xmlreader=${{vars.php-build}}
+      - php-${{vars.php}}-xmlwriter=${{vars.php-build}}
+      - php-${{vars.php}}-zip=${{vars.php-build}}
 
 pipeline:
   - uses: git-checkout
@@ -78,6 +81,8 @@ pipeline:
     runs: |
       rm -rf .git
       export COMPOSER_HOME=/tmp/composer COMPOSER_ALLOW_SUPERUSER=1
+      # Kept by image/build.sh for the inputs archive.
+      export COMPOSER_CACHE_DIR=/var/cache/melange/composer
       composer config --json extra.aws/aws-sdk-php '["S3"]'
       composer config scripts.pre-autoload-dump 'Aws\Script\Composer\Composer::removeUnusedServices'
       # From git at the locked commit. Codeberg's archive downloads are unreliable.

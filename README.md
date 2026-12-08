@@ -27,8 +27,11 @@ for debugging, such as `v26.12-dev`.
 ## Security
 
 Every release is signed with cosign (keyless) and published with SBOMs, scan
-reports, provenance and the lock file it was built from.
-[Supply chain](docs/supply-chain.md) has the commands to verify one.
+reports and provenance. [Supply chain](docs/supply-chain.md) has the commands to
+verify one.
+
+Releases are reproducible. Each one is rebuilt offline before it is published, and
+[Rebuilding a release](docs/rebuilding.md) shows how to repeat that yourself.
 
 <!-- security-table:start -->
 <!-- security-table:end -->
@@ -74,6 +77,7 @@ Image:
 
 - [Image](docs/image.md): contents, configuration, how it is built and versioned
 - [Supply chain](docs/supply-chain.md): release pipeline, tags, signatures, SBOMs and verification
+- [Rebuilding a release](docs/rebuilding.md): build it again and compare hashes and digests
 - [Security status](docs/security-status.md): findings against the current release, re-scanned weekly
 
 Chart:
@@ -104,7 +108,8 @@ make docs         # regenerate charts/bookstack/README.md (needs helm-docs)
 
 [Testing](docs/testing.md) describes each layer. On `main`, `image.yaml` releases
 the image when `image/` changes and `chart.yaml` releases the chart when its
-`version` is bumped. `rescan.yaml` updates the tables above every week and after
+`version` is bumped. `watch.yaml` opens a pull request for each new BookStack
+release. `rescan.yaml` updates the tables above every week and after
 each image release.
 
 `charts/bookstack/README.md` is generated. Edit `README.md.gotmpl` or the

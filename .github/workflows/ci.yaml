@@ -127,6 +127,9 @@ jobs:
       - name: Compose example
         run: tests/compose-test.sh
 
+      - name: Rebuild the apk offline and compare
+        run: image/inputs.sh && image/rebuild.sh offline image/out/inputs
+
       # --- Vulnerability report, never blocks a merge ---
 
       - name: Pull the scanners image
