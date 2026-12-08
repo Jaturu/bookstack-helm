@@ -24,3 +24,6 @@ __pycache__/
 /sbom.cyclonedx*.json
 /grype-report*.json
 /trivy-report*.json
+
+# melange and apko output
+image/out/

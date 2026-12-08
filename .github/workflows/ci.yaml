@@ -22,16 +22,13 @@ env:
   HELM_UNITTEST_VERSION: v1.0.3
   HELM_DOCS_VERSION: 1.14.2
   KUBECONFORM_VERSION: v0.8.0
-  HADOLINT_VERSION: v2.15.1
-  HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
-  SYFT_VERSION: v1.49.0
-  # Trivy and Grype with their databases, rebuilt nightly.
+  # Trivy, Grype and Syft with databases baked in, rebuilt nightly.
   SCANNERS_IMAGE: ghcr.io/jaturu/scanners:slim
 
 jobs:
   # ------------------------------------------------------------------ lint
   lint:
-    name: shellcheck, hadolint, scripts
+    name: shellcheck, scripts
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -39,14 +36,7 @@ jobs:
       # shellcheck ships on the runner image. Info/style findings are left
       # out: the tests quote container-side expansions on purpose.
       - name: shellcheck
-        run: shellcheck --version | head -2 && shellcheck -S warning tests/*.sh scripts/*.sh
-
-      # A checksum-pinned binary rather than a third-party action.
-      - name: hadolint
-        run: |
-          curl -fsSLo hadolint "https://github.com/hadolint/hadolint/releases/download/${HADOLINT_VERSION}/hadolint-linux-x86_64"
-          echo "${HADOLINT_SHA256}  hadolint" | sha256sum -c -
-          chmod +x hadolint && ./hadolint image/Dockerfile
+        run: shellcheck --version | head -2 && shellcheck -S warning tests/*.sh scripts/*.sh image/*.sh
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -102,8 +92,8 @@ jobs:
           echo "SCANNERS_REF=${ref}" >> "$GITHUB_ENV"
           SCANNERS_REF="$ref" scripts/scan.sh sh -c 'trivy --version && grype version'
 
-      # Renders the Helm chart and checks it, the Dockerfile and the workflows
-      # for misconfiguration, and the whole tree for committed secrets.
+      # Renders the Helm chart and checks it and the workflows for
+      # misconfiguration, and the whole tree for committed secrets.
       - name: Trivy source scan (secrets and misconfig)
         run: scripts/scan.sh trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL --exit-code 1 .
 
@@ -128,55 +118,36 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Read BookStack version from Chart.yaml
-        id: v
-        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-
       - name: Build (native ${{ matrix.arch }})
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
-        with:
-          context: image
-          build-args: BOOKSTACK_VERSION=${{ steps.v.outputs.version }}
-          tags: bookstack:dev
-          load: true
-          provenance: false
-          cache-from: type=gha,scope=linux/${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=linux/${{ matrix.arch }}
-          # Rebuild the runtime stage every time: its apk upgrade must pick up
-          # current Alpine packages, not the ones in a cached layer.
-          no-cache-filters: runtime
+        run: make image
 
       - name: Image contract tests
-        run: IMAGE=bookstack:dev tests/image-test.sh
+        run: tests/image-test.sh
+
+      - name: Compose example
+        run: tests/compose-test.sh
 
       # --- Vulnerability report, never blocks a merge ---
-
-      - name: Generate SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
-        with:
-          image: bookstack:dev
-          format: cyclonedx-json@1.5
-          output-file: sbom.cyclonedx.json
-          syft-version: ${{ env.SYFT_VERSION }}
-          upload-artifact: false
 
       - name: Pull the scanners image
         run: |
           docker pull --quiet "$SCANNERS_IMAGE"
           ref="$(docker inspect --format '{{index .RepoDigests 0}}' "$SCANNERS_IMAGE")"
           echo "SCANNERS_REF=${ref}" >> "$GITHUB_ENV"
-          SCANNERS_REF="$ref" scripts/scan.sh sh -c 'trivy --version && grype version'
+          SCANNERS_REF="$ref" scripts/scan.sh sh -c 'trivy --version && grype version && syft version'
+
+      # The scanners container has no Docker daemon, so it reads apko's archive.
+      - name: Generate SBOM
+        run: |
+          scripts/scan.sh syft docker-archive:image/out/bookstack.tar --quiet \
+            --output cyclonedx-json@1.5=sbom.cyclonedx.json
 
       - name: Grype report (fixable only)
         run: |
           scripts/scan.sh grype sbom:sbom.cyclonedx.json --config .grype-ignore.yaml \
             --only-fixed --output table
 
-      # The scanners container has no Docker daemon, so it reads a saved copy.
       - name: Trivy report (fixable only)
         run: |
-          docker save bookstack:dev -o bookstack-dev.tar
-          scripts/scan.sh trivy image --input bookstack-dev.tar --format table \
-            --severity HIGH,CRITICAL --ignore-unfixed
+          scripts/scan.sh trivy sbom --format table --severity HIGH,CRITICAL \
+            --ignore-unfixed sbom.cyclonedx.json

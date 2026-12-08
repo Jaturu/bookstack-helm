@@ -1,42 +1,82 @@
-# bookstack-helm
+# bookstack-wolfi
 
-[![CI](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/bookstack-helm/actions/workflows/ci.yaml)
-[![Vulnerabilities](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/bookstack-helm/main/docs/security-status.json)](docs/security-status.md)
-[![Rescanned](https://img.shields.io/github/last-commit/Jaturu/bookstack-helm/main?path=docs%2Fsecurity-status.md&label=rescanned)](docs/security-status.md)
+[![CI](https://github.com/Jaturu/bookstack-wolfi/actions/workflows/ci.yaml/badge.svg)](https://github.com/Jaturu/bookstack-wolfi/actions/workflows/ci.yaml)
+[![Vulnerabilities](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Jaturu/bookstack-wolfi/main/docs/security-status.json)](docs/security-status.md)
+[![Rescanned](https://img.shields.io/github/last-commit/Jaturu/bookstack-wolfi/main?path=docs%2Fsecurity-status.md&label=rescanned)](docs/security-status.md)
 [![Signed](https://img.shields.io/badge/signed-cosign%20keyless-blue)](docs/supply-chain.md#verifying-a-release-by-hand)
 
-A Helm chart and container image for running [BookStack](https://www.bookstackapp.com/)
-on Kubernetes: non-root, read-only root filesystems, and compatible with the
-`restricted` Pod Security Standard.
+A minimal container image for [BookStack](https://www.bookstackapp.com/) on
+[Wolfi](https://wolfi.dev), and a Helm chart that runs it on Kubernetes. The image
+is built for amd64 and arm64. It runs as a non-root user on a read-only root
+filesystem and has no shell or package manager.
 
-| Component | Location | Published as |
-|-----------|----------|--------------|
-| Helm chart | [`charts/bookstack`](charts/bookstack) | Helm repository `https://jaturu.github.io/bookstack-helm` and `oci://ghcr.io/jaturu/charts/bookstack` |
-| Container image (php-fpm) | [`image/`](image) | `ghcr.io/jaturu/bookstack:<BookStack version>` (amd64 + arm64) |
+| Component | Source | Published as |
+|-----------|--------|--------------|
+| Image (php-fpm) | [`image/`](image) | `ghcr.io/jaturu/bookstack` |
+| Helm chart | [`charts/bookstack`](charts/bookstack) | `oci://ghcr.io/jaturu/charts/bookstack` and the Helm repository `https://jaturu.github.io/bookstack-wolfi` |
 
-Each image platform is scanned (Grype + Trivy) before release, signed keyless
-with cosign, and published with SBOM, scan reports and provenance; the OCI chart
-is signed too. See [Supply chain](docs/supply-chain.md) and the weekly
-[security status](docs/security-status.md).
+## Image tags
+
+<!-- image-tags:start -->
+<!-- image-tags:end -->
+
+A fixed tag never moves. A moving tag follows each rebuild of that BookStack
+version. From v26.12 on, every tag has a `-dev` variant that adds BusyBox and apk
+for debugging, such as `v26.12-dev`.
+
+## Security
+
+Every release is signed with cosign (keyless) and published with SBOMs, scan
+reports, provenance and the lock file it was built from.
+[Supply chain](docs/supply-chain.md) has the commands to verify one.
 
 <!-- security-table:start -->
 <!-- security-table:end -->
 
-## Quick start
+## Run it with Docker Compose
+
+[`compose/`](compose) runs BookStack, nginx and MariaDB on one host. It needs
+Docker Engine 28 and Compose 2.35 or newer.
 
 ```console
-helm repo add bookstack https://jaturu.github.io/bookstack-helm
-helm repo update
-helm install wiki bookstack/bookstack \
+git clone https://github.com/Jaturu/bookstack-wolfi
+cd bookstack-wolfi/compose
+cp .env.example .env      # set APP_KEY and DB_PASSWORD, the file says how
+docker compose up -d
+```
+
+Open `http://localhost:8080` and sign in as `admin@admin.com` / `password`.
+Change both immediately.
+
+There is no shell in the container, so run BookStack's commands directly:
+
+```console
+docker compose exec bookstack php artisan list bookstack
+```
+
+## Run it on Kubernetes
+
+```console
+helm install wiki oci://ghcr.io/jaturu/charts/bookstack \
   --namespace bookstack --create-namespace \
   --set bookstack.appUrl=https://wiki.example.com
 ```
 
-Then expose it with an HTTPRoute or Ingress (see [Exposure](docs/exposure.md))
-and sign in as `admin@admin.com` / `password`. Change both immediately.
+Then expose it with an HTTPRoute or Ingress (see [Exposure](docs/exposure.md)).
 For a production install, follow [Installing](docs/installing.md).
 
+Each chart version deploys the BookStack version it was tested with. Images from
+v26.12 on need chart 0.2.0 or later.
+
 ## Documentation
+
+Image:
+
+- [Image](docs/image.md): contents, configuration, how it is built and versioned
+- [Supply chain](docs/supply-chain.md): release pipeline, tags, signatures, SBOMs and verification
+- [Security status](docs/security-status.md): findings against the current release, re-scanned weekly
+
+Chart:
 
 - [Chart README and values reference](charts/bookstack/README.md)
 - [Installing](docs/installing.md): a production install behind a gateway, from namespace to first login
@@ -46,50 +86,33 @@ For a production install, follow [Installing](docs/installing.md).
 - [Exposure](docs/exposure.md): HTTPRoute, Ingress, TLS, trusted proxies
 - [Email](docs/email.md): SMTP settings, the password Secret, testing
 - [Upgrading](docs/upgrading.md): BookStack and MariaDB upgrades, uninstalling
-- [Image](docs/image.md): how the container image is built and versioned
-- [Testing](docs/testing.md): unit, schema, image and install tests
-- [Supply chain](docs/supply-chain.md): release pipeline, tags, signatures, SBOMs and verification
-- [Security status](docs/security-status.md): findings against the current release, re-scanned weekly
-
-## Repository layout
-
-```
-charts/bookstack/     Helm chart (README generated by helm-docs from README.md.gotmpl + values.yaml)
-docs/                 Guides
-tests/                Schema, image and install test scripts (unit tests are in charts/bookstack/tests/)
-scripts/              Release report and security status renderers (tests in tests/scripts/)
-image/                Dockerfile and PHP / php-fpm configuration
-Makefile              Local build, lint and docs targets
-```
 
 ## Development
 
-The BookStack version is set in one place: `appVersion` in
-`charts/bookstack/Chart.yaml`.
+`image/VERSION` is the BookStack version the image is built from. `appVersion` in
+`charts/bookstack/Chart.yaml` is the published image the chart deploys. The image
+is released first and the chart follows.
 
 ```console
-make version      # BookStack version from Chart.yaml
-make test         # lint + template unit tests + schema validation
-make test-image   # build the image and run its contract tests
+make test-image   # build the image, run its contract tests and the Compose example
+make test         # chart lint, template unit tests, schema validation
 make test-install # end-to-end install on a throwaway kind cluster
 make test-upgrade # install the latest published release, upgrade to this checkout
 make scan         # vulnerability report, locally
-make lint         # helm lint
 make docs         # regenerate charts/bookstack/README.md (needs helm-docs)
 ```
 
-CI (`.github/workflows/ci.yaml`) runs the same tests and a vulnerability
-report on every pull request. Merging to `main` runs `release.yaml`, which
-publishes the image when `image/` or `appVersion` changed, and the chart when
-its `version` was bumped. `rescan.yaml` re-scans the published image weekly and after each release.
-Dependabot keeps actions, base images and test tooling current.
+[Testing](docs/testing.md) describes each layer. On `main`, `image.yaml` releases
+the image when `image/` changes and `chart.yaml` releases the chart when its
+`version` is bumped. `rescan.yaml` updates the tables above every week and after
+each image release.
 
 `charts/bookstack/README.md` is generated. Edit `README.md.gotmpl` or the
 `# --` comments in `values.yaml`, then run `make docs`.
 
 ## License
 
-The chart, Dockerfile and configuration in this repository are released under
+The chart, image recipes and configuration in this repository are released under
 the [MIT License](LICENSE). BookStack itself is a separate project, also
 MIT-licensed. This repository is not affiliated with or endorsed by the
 BookStack project.

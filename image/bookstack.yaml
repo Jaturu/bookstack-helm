@@ -1,0 +1,100 @@
+package:
+  name: bookstack
+  # image/build.sh writes image/VERSION here.
+  version: "0"
+  epoch: 0
+  description: BookStack wiki with its PHP dependencies, for php-fpm
+  copyright:
+    - license: MIT
+  dependencies:
+    runtime:
+      - php-${{vars.php}}
+      - php-${{vars.php}}-fpm
+      - php-${{vars.php}}-ctype
+      - php-${{vars.php}}-curl
+      - php-${{vars.php}}-dom
+      - php-${{vars.php}}-fileinfo
+      - php-${{vars.php}}-gd
+      - php-${{vars.php}}-iconv
+      - php-${{vars.php}}-mbstring
+      - php-${{vars.php}}-mysqlnd
+      - php-${{vars.php}}-openssl
+      - php-${{vars.php}}-pdo
+      - php-${{vars.php}}-pdo_mysql
+      - php-${{vars.php}}-simplexml
+      - php-${{vars.php}}-xml
+      - php-${{vars.php}}-xmlreader
+      - php-${{vars.php}}-xmlwriter
+      - php-${{vars.php}}-zip
+
+vars:
+  # The newest PHP that BookStack's own CI tests this release against.
+  php: "8.6"
+  # The commit the release tag points to. Change it together with image/VERSION.
+  commit: ff375a7a05f8699b97c7d0013b6148bf9a8453ad
+
+environment:
+  contents:
+    repositories:
+      - https://packages.wolfi.dev/os
+    keyring:
+      - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    # The runtime extensions again, so composer install fails if one is missing.
+    packages:
+      - busybox
+      - ca-certificates-bundle
+      - composer
+      - git
+      - php-${{vars.php}}
+      - php-${{vars.php}}-ctype
+      - php-${{vars.php}}-curl
+      - php-${{vars.php}}-dom
+      - php-${{vars.php}}-fileinfo
+      - php-${{vars.php}}-gd
+      - php-${{vars.php}}-iconv
+      - php-${{vars.php}}-mbstring
+      - php-${{vars.php}}-mysqlnd
+      - php-${{vars.php}}-openssl
+      - php-${{vars.php}}-pdo
+      - php-${{vars.php}}-pdo_mysql
+      - php-${{vars.php}}-phar
+      - php-${{vars.php}}-simplexml
+      - php-${{vars.php}}-xml
+      - php-${{vars.php}}-xmlreader
+      - php-${{vars.php}}-xmlwriter
+      - php-${{vars.php}}-zip
+
+pipeline:
+  - uses: git-checkout
+    with:
+      repository: https://source.bookstackapp.com/bookstack.git
+      tag: v${{package.version}}
+      expected-commit: ${{vars.commit}}
+      destination: bookstack
+
+  # Versions come from upstream's composer.lock. The AWS SDK's own cleanup hook
+  # keeps only the S3 client, which drops about 70 MB.
+  - working-directory: bookstack
+    runs: |
+      rm -rf .git
+      export COMPOSER_HOME=/tmp/composer COMPOSER_ALLOW_SUPERUSER=1
+      composer config --json extra.aws/aws-sdk-php '["S3"]'
+      composer config scripts.pre-autoload-dump 'Aws\Script\Composer\Composer::removeUnusedServices'
+      composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+  # Compiled front-end assets are already in public/dist.
+  - working-directory: bookstack
+    runs: |
+      rm -rf tests dev .forgejo .github resources/js resources/sass \
+        package.json package-lock.json phpunit.xml .gitattributes .gitignore
+      test -f artisan && test -d public/dist && test -d resources/views
+      mkdir -p public/uploads
+
+  - runs: |
+      mkdir -p "${{targets.destdir}}/var/www" "${{targets.destdir}}/etc/php/conf.d" \
+        "${{targets.destdir}}/etc/bookstack/php.d"
+      cp -R bookstack "${{targets.destdir}}/var/www/bookstack"
+      # git-checkout creates its directory 0700.
+      chmod 0755 "${{targets.destdir}}/var/www/bookstack"
+      install -m 0644 php/bookstack.ini "${{targets.destdir}}/etc/php/conf.d/99-bookstack.ini"
+      install -m 0644 php/php-fpm.conf "${{targets.destdir}}/etc/bookstack/php-fpm.conf"

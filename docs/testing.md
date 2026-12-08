@@ -7,10 +7,10 @@ mistake.
 |-------|---------|-------|--------|
 | Template unit tests | `make test-unit` | helm, helm-unittest plugin | Rendering logic: validation guards, derived limits, DB wiring, mounts, env, probes, security contexts, routes |
 | Schema validation | `make test-schema` | helm, kubeconform | Rendered manifests are valid Kubernetes / Gateway API objects, across several values scenarios |
-| File lint | `make lint-files` | shellcheck, hadolint | Test scripts and the Dockerfile |
+| File lint | `make lint-files` | shellcheck | Test, scan and image build scripts |
 | Report scripts | `make test-scripts` | python3, pytest, ruff | The release report and security status renderers |
-| Image contract | `make test-image` | docker | The image provides what the chart relies on |
-| Vulnerability report | `make scan` | docker, grype, trivy | Fixable findings in the local image. Never fails on one |
+| Image contract | `make test-image` | docker | The image and its `-dev` variant provide what the chart relies on, and the Compose example works |
+| Vulnerability report | `make scan` | docker, syft, grype, trivy | Fixable findings in the local image. Never fails on one |
 | Install test | `make test-install` | docker, kind, kubectl, helm | A real install works end to end on a throwaway cluster |
 | Upgrade test | `make test-upgrade` | as above | The latest **published** chart and image upgrade cleanly to this checkout |
 
@@ -25,7 +25,7 @@ helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.
 # Helm 3:
 helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.0.3
 
-brew install kubeconform kind shellcheck hadolint grype trivy
+brew install kubeconform kind shellcheck syft grype trivy
 
 # Report-script tooling, hash-pinned
 python3 -m venv .venv && .venv/bin/pip install --require-hashes -r requirements-dev.txt
@@ -71,19 +71,27 @@ Add a scenario file when you add a feature that changes which objects render.
 ## Image contract
 
 [`tests/image-test.sh`](../tests/image-test.sh) runs the image the way the
-chart does (non-root, read-only root filesystem) and checks: uid/gid 33, the
-BookStack version matches `appVersion`, required PHP extensions, php-fpm config
-(loopback listener, ping endpoint), Laravel boots, `/etc/bookstack/php.d`
-overrides PHP settings for CLI and fpm, ownership of writable vs read-only
-paths, the `storage/` skeleton the chart seeds, the trims (build-only paths,
-AWS SDK), and that no build tools remain.
+chart does (non-root, read-only root filesystem). The image has no shell, so the
+checks inside it are a PHP script, [`tests/image-test.php`](../tests/image-test.php).
+They cover uid/gid 33, the BookStack version against `image/VERSION`, required PHP
+extensions, php-fpm config (loopback listener, ping endpoint), Laravel boot,
+`/etc/bookstack/php.d` overrides for CLI and fpm, ownership of writable and
+read-only paths, the `storage/` skeleton the chart seeds, the trims (build-only
+paths, AWS SDK), and that no build tools remain. The minimal image must have no
+shell or package manager, and `-dev` must have both.
+
+[`tests/compose-test.sh`](../tests/compose-test.sh) starts the example in
+[`compose/`](../compose) with the local image. It checks `/status`, static assets,
+the nginx rules, the first sign-in, and that PHP logs no warnings.
 
 ## Install test
 
 [`tests/install.sh`](../tests/install.sh) uses a temporary kubeconfig, so it
 never touches your current kubectl context. It:
 
-1. builds the image and loads it into a kind cluster (`bookstack-test`);
+1. creates a kind cluster (`bookstack-test`) that pulls the image named by
+   `appVersion`. If that version is not published yet, it builds the image and
+   loads it instead;
 2. installs into a namespace that **enforces the `restricted` Pod Security
    Standard**, so any security-context regression fails the install;
 3. runs `helm test`, the hook pod in
@@ -97,15 +105,14 @@ never touches your current kubectl context. It:
 6. uninstalls and checks the Secrets and PVCs were kept.
 
 On failure it prints pod status, events and logs for every container.
-`KEEP_CLUSTER=1` keeps the cluster for inspection; `SKIP_BUILD=1` reuses an
-existing image.
+`KEEP_CLUSTER=1` keeps the cluster for inspection; `LOCAL_IMAGE=1`
+uses the image from `make image` even when that version is published.
 
 ### Upgrade test
 
 `FROM_PUBLISHED=1` (`make test-upgrade`) installs the latest chart from
 `oci://ghcr.io/jaturu/charts/bookstack` with its published image, runs
-`helm test`, then loads this checkout's image and upgrades to this checkout's
-chart, checking the same things as the fresh install. It catches what hurts most
+`helm test`, then upgrades to this checkout's chart and the image it names, checking the same things as the fresh install. It catches what hurts most
 in production: renamed Secrets or PVCs, values or templates that no longer
 accept an existing release, and migrations that fail on real data.
 `PUBLISHED_VERSION=0.1.0` pins the starting version.
@@ -123,14 +130,14 @@ request and push to `main`:
 
 | Job | Runs |
 |-----|------|
-| `lint` | shellcheck, hadolint (checksum-pinned binary), ruff, report-script tests |
+| `lint` | shellcheck, ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart); on pull requests also `ct lint` (Chart.yaml schema, yamllint, **chart version bump required** when the chart changed) |
-| `image (amd64)`, `image (arm64)` | Native build, image contract tests, then a report of fixable findings from Grype and Trivy that never blocks |
+| `image (amd64)`, `image (arm64)` | Native build, image contract tests, the Compose example, then a report of fixable findings from Grype and Trivy that never blocks |
 
 [`.github/workflows/install.yaml`](../.github/workflows/install.yaml) runs
 `tests/install.sh` on kind, as two parallel jobs: a fresh install, and an
 upgrade from the latest published release. It runs on pull requests and pushes
-to `main` that touch `charts/`, `image/` or the test itself, weekly on Mondays,
+to `main` that touch `charts/` or the test itself, weekly on Mondays,
 and by hand.
 
 All actions are pinned by commit SHA with the version in a comment; Dependabot

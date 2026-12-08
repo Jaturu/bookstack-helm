@@ -1,88 +1,81 @@
 # The container image
 
-`ghcr.io/jaturu/bookstack` is built from [`image/`](../image) in this
-repository specifically for this chart. It contains BookStack and php-fpm, and
-nothing else. The nginx sidecar uses the upstream `nginxinc/nginx-unprivileged`
-image.
+`ghcr.io/jaturu/bookstack` is built from [`image/`](../image). It contains
+BookStack and php-fpm, and nothing else. A web server in front serves the static
+files and passes PHP requests to it. The [Compose example](../compose) and the
+Helm chart both use `nginxinc/nginx-unprivileged`.
 
 ## Contents
 
 | Item | Value |
 |------|-------|
-| Base | `alpine:3.24` |
-| PHP | Alpine's `php84` and `php84-fpm`, with one package per extension (see `PHP_PACKAGES` below) |
-| BookStack | The release tag named by `appVersion` in `charts/bookstack/Chart.yaml` |
+| Base | [Wolfi](https://github.com/wolfi-dev/os), assembled with apko |
+| PHP | Wolfi's `php-8.6` and `php-8.6-fpm`, with one package per extension |
+| BookStack | The release tag in [`image/VERSION`](../image/VERSION) |
 | Runs as | uid/gid 33, the `www-data` ids of the earlier Debian-based images, so existing volumes stay writable |
 | Listens | php-fpm FastCGI on `127.0.0.1:9000` only |
 | App path | `/var/www/bookstack` |
-| Command | `php-fpm --nodaemonize --force-stderr` |
+| Command | `php-fpm --nodaemonize --force-stderr --fpm-config /etc/bookstack/php-fpm.conf` |
 
-The image ships no web server and no compiler toolchain. Git and Composer
-are used only in the build stage and are not in the final image.
+The image has no shell, web server, compiler, Git, Composer or package manager.
+Run BookStack's commands directly, for example `php artisan migrate --force`.
 
-Until October 2026 the image was built on `debian:trixie-slim` with Debian's
-PHP packages; builds `v26.09.2-1` and `-2` are Debian-based. Alpine follows
-upstream PHP patch releases closely and installs far fewer packages, so there
-is less to patch. Charts before 0.1.3 do not work with the Alpine images: their
-`copy-assets` step uses a GNU `cp` option that BusyBox lacks.
+The `-dev` variant is the same image with BusyBox and apk added. Use it to look
+around in a container, not in production.
 
-## Version: one source
+Earlier builds used other bases. `v26.09.2-1` and `-2` are Debian. `v26.09.2-3`
+and the `v26.09.3` builds are Alpine with PHP 8.4. All of them run as uid 33 with
+the application at the same path.
 
-The BookStack version is set **only** in `charts/bookstack/Chart.yaml`:
+## Version
 
-```yaml
-appVersion: "v26.09.3"
-```
+`image/VERSION` names the BookStack release. `image/build.sh` writes it into the
+package recipe. The recipe also pins the commit that the release tag points to. A
+build fails if the tag and the commit disagree, so a moved tag or a forgotten
+commit update cannot produce an image.
 
-- The Dockerfile's `BOOKSTACK_VERSION` build arg has no default. A build
-  without it fails immediately.
-- `make image` and CI read `appVersion` and pass it as the build arg and the
-  image tag.
-- The chart's `image.tag` defaults to `appVersion`.
-
-So the chart's default image is always the image built from the same
-BookStack release.
+The chart has its own setting. `appVersion` in `charts/bookstack/Chart.yaml` names
+the published image it deploys, and `image.tag` defaults to it.
 
 ## How it is built
 
-The [Dockerfile](../image/Dockerfile) has two stages.
+[`image/build.sh`](../image/build.sh) runs melange and apko from Chainguard's
+images, both pinned by digest.
 
-**build**
+**melange** builds one `bookstack` apk per architecture from
+[`bookstack.yaml`](../image/bookstack.yaml):
 
-1. Installs the same PHP packages as the runtime, plus `php84-phar`, git and
-   unzip, so Composer resolves dependencies against exactly the extensions
-   the image will have. A missing extension fails `composer install`.
-2. Clones the release tag from `source.bookstackapp.com` (shallow, `.git`
-   removed).
-3. Runs `composer install --no-dev --optimize-autoloader`, with the AWS SDK's
-   supported cleanup hook set to keep only the S3 client. That removes about
-   70 MB of unused service clients while `STORAGE_TYPE=s3` keeps working.
+1. Installs the same PHP extensions as the runtime plus Composer and Git. A
+   missing extension fails `composer install`.
+2. Checks out the release tag from `source.bookstackapp.com` and compares it with
+   the pinned commit.
+3. Runs `composer install --no-dev --optimize-autoloader` with the versions in
+   BookStack's `composer.lock`. The AWS SDK's supported cleanup hook keeps only
+   the S3 client. That removes about 70 MB while `STORAGE_TYPE=s3` keeps working.
 4. Removes paths not needed at runtime: `tests/`, `dev/`, `.forgejo/`,
-   `.github/`, `resources/js`, `resources/sass`, `package*.json`,
+   `.github/`, `resources/js`, `resources/sass`, `package*.json` and
    `phpunit.xml`. Compiled front-end assets are already in `public/dist`.
-   Views, icons and translations are kept.
+5. Adds the PHP configuration described below.
 
-**runtime**
+**apko** assembles the image from [`bookstack.apko.yaml`](../image/bookstack.apko.yaml):
 
-1. Upgrades the base image's packages, so a rebuild picks up Alpine security
-   fixes before the base image itself is rebuilt. Installs `php84-fpm` and the
-   extension packages, removes Alpine's default
-   fpm pool, links `php` and `php-fpm` to the versioned binaries, and
-   verifies key extensions load.
-2. Installs the image's PHP configuration (below).
-3. Copies the application in, **owned by root**. Only `storage/`,
-   `bootstrap/cache/` and `public/uploads/` are made writable by `www-data`.
-4. Switches to uid 33.
+1. Resolves every package to an exact version and checksum in a lock file.
+2. Installs them, with the application **owned by root**. Only `storage/`,
+   `bootstrap/cache/` and `public/uploads/` belong to uid 33.
+3. Writes an SPDX SBOM per architecture.
+
+The same commit, signing key and Wolfi packages give a byte-identical apk. Each
+release includes its lock files as `apko.lock.json` and `apko-dev.lock.json`.
 
 ## PHP configuration and load order
 
 | Order | File | Set by |
 |-------|------|--------|
-| 1 | `/etc/php84/php.ini` | Alpine defaults |
-| 2 | `/etc/php84/conf.d/99-bookstack.ini` | Image: upload limits (50M), memory, opcache, `expose_php = Off` |
+| 1 | `/etc/php/php.ini` | Wolfi defaults |
+| 2 | `/etc/php/conf.d/99-bookstack.ini` | Image: upload limits (50M), memory, opcache, `expose_php = Off` |
 | 3 | `/etc/bookstack/php.d/*.ini` | **Chart**: upload limits from `bookstack.uploadLimitMB`, plus `php.extraIni` |
 
-Alpine's CLI and php-fpm share one `php.ini` and one `conf.d`.
+Wolfi's CLI and php-fpm share one `php.ini` and one `conf.d`.
 `PHP_INI_SCAN_DIR=":/etc/bookstack/php.d"` appends directory 3 to the
 built-in scan path. Later files win, so the chart's values override the
 image's without depending on the PHP version in the path.
@@ -100,31 +93,27 @@ means a new pod and a fresh cache.
 ## Building locally
 
 ```console
-make version        # prints the BookStack version from Chart.yaml
-make image          # builds bookstack:dev and ghcr.io/jaturu/bookstack:<version>
-make test-image     # build + contract tests (see Testing)
+make version        # prints the BookStack version from image/VERSION
+make image          # builds bookstack:local and ghcr.io/jaturu/bookstack:<version>, each with -dev
+make test-image     # build, contract tests and the Compose example (see Testing)
 ```
 
-Other build args, rarely changed:
-
-| Arg | Default | Purpose |
-|-----|---------|---------|
-| `ALPINE_VERSION` | `3.24` | Alpine release for both stages |
-| `PHP_VERSION` | `84` | PHP package series (`php84`); must be one that release ships |
-| `PHP_PACKAGES` | `ctype curl dom fileinfo gd iconv mbstring mysqlnd opcache openssl pdo pdo_mysql session simplexml tokenizer xml xmlreader xmlwriter zip` | Extension packages, without the `php84-` prefix |
-| `BOOKSTACK_REPO` | `https://source.bookstackapp.com/bookstack.git` | Source repository |
+The PHP version is `vars.php` in `bookstack.yaml`. It is the newest one that
+BookStack's own CI tests the release against.
 
 ## Releasing a new BookStack version
 
 1. Read the BookStack release notes, especially for changed requirements (PHP
    version, extensions).
-2. Edit `appVersion` in `charts/bookstack/Chart.yaml` and bump the chart
-   `version`.
-3. If requirements changed, adjust `PHP_VERSION`, `ALPINE_VERSION` or
-   `PHP_PACKAGES` in the Dockerfile.
-4. `make test-all`: unit, schema, image and install tests (see
-   [Testing](testing.md)).
-5. Commit. CI builds and publishes the image and the chart.
+2. Edit `image/VERSION`. Set `vars.commit` in `image/bookstack.yaml` to the commit
+   of the new tag:
+   `git ls-remote https://source.bookstackapp.com/bookstack.git 'v26.12^{}'`.
+3. If requirements changed, adjust `vars.php` or the extension lists in
+   `image/bookstack.yaml`.
+4. Update the image tag in `compose/`, then run `make test-image`.
+5. Merge. The `image` workflow publishes the image.
+6. Then edit `appVersion` in `charts/bookstack/Chart.yaml`, bump the chart `version`,
+   and run `make test test-install test-upgrade`. Merging that releases the chart.
 
 ## Publishing and verification
 
@@ -141,7 +130,8 @@ this image's contract:
 
 - application at `/var/www/bookstack`, with `public/` and `bootstrap/cache/`
   readable for the init container to copy;
-- a POSIX `sh` with `cp`, `find` and `mkdir`, for the `copy-assets` step;
+- for charts before 0.2.0, a POSIX `sh` with `cp`, `find` and `mkdir`, for the
+  `copy-assets` step;
 - php-fpm in the foreground on `127.0.0.1:9000`, with `ping.path = /fpm-ping`;
 - runs as a non-root uid that can write `storage/`, `bootstrap/cache/` and
   `public/uploads/` (adjust `podSecurityContext` if it isn't 33);

@@ -1,0 +1,68 @@
+# The @ placeholders and the key list are filled in by image/build.sh.
+contents:
+  repositories:
+    - https://packages.wolfi.dev/os
+    - '@local /work/packages'
+  keyring:
+    - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    # @KEYS@ one melange key per architecture, from image/build.sh
+  packages:
+    - wolfi-baselayout
+    - ca-certificates-bundle
+    - bookstack@local
+    # @DEV@ the -dev variant adds busybox and apk here
+
+# uid/gid 33 match earlier releases, so existing volumes stay writable.
+accounts:
+  groups:
+    - groupname: www-data
+      gid: 33
+  users:
+    - username: www-data
+      uid: 33
+      gid: 33
+      shell: /sbin/nologin
+      homedir: /var/www
+  run-as: "33:33"
+
+# The only paths BookStack writes to. The rest of the code stays root-owned.
+paths:
+  - path: /var/www/bookstack/storage
+    type: permissions
+    uid: 33
+    gid: 33
+    permissions: 0o755
+    recursive: true
+  - path: /var/www/bookstack/bootstrap/cache
+    type: permissions
+    uid: 33
+    gid: 33
+    permissions: 0o755
+    recursive: true
+  - path: /var/www/bookstack/public/uploads
+    type: permissions
+    uid: 33
+    gid: 33
+    permissions: 0o755
+    recursive: true
+
+# The chart mounts its generated ini in /etc/bookstack/php.d. The leading ":"
+# appends it to PHP's own scan directory, so its settings win.
+environment:
+  PHP_INI_SCAN_DIR: ":/etc/bookstack/php.d"
+
+work-dir: /var/www/bookstack
+
+cmd: php-fpm --nodaemonize --force-stderr --fpm-config /etc/bookstack/php-fpm.conf
+
+annotations:
+  org.opencontainers.image.title: bookstack
+  org.opencontainers.image.description: BookStack on Wolfi php-fpm, non-root
+  org.opencontainers.image.source: https://github.com/Jaturu/bookstack-wolfi
+  org.opencontainers.image.licenses: MIT
+  org.opencontainers.image.version: "@VERSION@"
+  org.opencontainers.image.revision: "@REVISION@"
+
+archs:
+  - x86_64
+  - aarch64
