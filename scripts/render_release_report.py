@@ -232,9 +232,15 @@ def render_report(
     out.append(f"Manifest list: `{index_digest}`")
     out.append("")
     out.append(
-        "Scans below gate the release. The full CycloneDX SBOM and the raw "
-        "Grype and Trivy JSON are attached as assets, and to the platform "
+        "The scans below report findings and do not block a release. The full "
+        "CycloneDX SBOM and the raw Grype and Trivy JSON are attached as assets, and to the platform "
         "digests in the registry as OCI referrers."
+    )
+    out.append("")
+    out.append(
+        "This release can be rebuilt and compared with the apks, keys, lock files and "
+        "`SHA256SUMS` attached here. See [Rebuilding a release]"
+        f"(https://github.com/Jaturu/bookstack-wolfi/blob/image-{tag}/docs/rebuilding.md)."
     )
     out.append("")
     out.append(

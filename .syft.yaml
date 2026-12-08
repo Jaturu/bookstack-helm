@@ -1,0 +1,4 @@
+# Packages only. Listing every file an apk owns makes the SBOM ten times larger.
+file:
+  metadata:
+    selection: none

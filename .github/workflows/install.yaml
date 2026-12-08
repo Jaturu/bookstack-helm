@@ -1,19 +1,17 @@
 # Install and upgrade tests on a throwaway kind cluster. Kept out of ci for
-# speed: runs when the chart, image or test changes, weekly, and by hand.
+# speed: runs when the chart or the test changes, weekly, and by hand.
 name: install
 
 on:
   pull_request:
     paths:
       - "charts/**"
-      - "image/**"
       - tests/install.sh
       - .github/workflows/install.yaml
   push:
     branches: [main]
     paths:
       - "charts/**"
-      - "image/**"
       - tests/install.sh
       - .github/workflows/install.yaml
   schedule:
@@ -53,7 +51,7 @@ jobs:
         run: |
           curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
           sudo install kind /usr/local/bin/kind && rm kind
-      - name: Install test (build, kind, helm test, upgrade, uninstall)
+      - name: Install test (kind, helm test, upgrade, uninstall)
         env:
           FROM_PUBLISHED: ${{ matrix.from-published }}
         run: tests/install.sh

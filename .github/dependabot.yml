@@ -14,16 +14,6 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
-  # Base images in image/Dockerfile (alpine:<release>, composer:2).
-  - package-ecosystem: "docker"
-    directory: "/image"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "04:07"
-      timezone: "America/New_York"
-    open-pull-requests-limit: 5
-
   # Test tooling for scripts/ (pytest, ruff).
   - package-ecosystem: "pip"
     directory: "/"

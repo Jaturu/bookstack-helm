@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,8 @@ from scripts.rescan_status import (
     main,
     readme_table,
     render_status,
+    runtime,
+    tags_table,
     verdict,
 )
 
@@ -383,22 +386,58 @@ def test_table_bolds_the_least_vulnerable_row_even_when_it_is_not_ours():
     assert "2026-08-05" in out
 
 
-def test_main_rewrites_only_the_marked_readme_block(report_dir, tmp_path):
+def _sbom(php, php_version, base, base_version):
+    return {
+        "components": [
+            {"type": "library", "name": f"{php}-fpm", "version": "0"},
+            {"type": "library", "name": php, "version": php_version},
+            {"type": "library", "name": "phpoption/phpoption", "version": "1.10.0"},
+            {"type": "operating-system", "name": base, "version": base_version},
+        ]
+    }
+
+
+def test_runtime_reads_wolfi_and_alpine_package_names():
+    assert runtime(_sbom("php-8.6", "8.6.0-r0", "wolfi", "20230201")) == ("8.6.0", "Wolfi")
+    assert runtime(_sbom("php84", "8.4.27-r0", "alpine", "3.24.4")) == ("8.4.27", "Alpine 3.24.4")
+
+
+def test_tags_table_marks_only_the_first_release_latest():
+    out = tags_table(
+        [
+            ("v26.12-1", "2026-12-09", _sbom("php-8.6", "8.6.0-r0", "wolfi", "1")),
+            ("v26.09.3-2", "2026-11-15", _sbom("php84", "8.4.27-r0", "alpine", "3.24.4")),
+        ]
+    ).splitlines()
+    assert out[2] == "| v26.12 | `v26.12`, `latest` | `v26.12-1` | 8.6.0 | Wolfi | 2026-12-09 |"
+    assert out[3] == "| v26.09.3 | `v26.09.3` | `v26.09.3-2` | 8.4.27 | Alpine 3.24.4 | 2026-11-15 |"
+
+
+def test_main_rewrites_only_the_marked_readme_blocks(report_dir, tmp_path):
     readme = tmp_path / "README.md"
-    readme.write_text("before\n<!-- security-table:start -->\nold\n<!-- security-table:end -->\nafter\n")
-    reference = report_dir / "grype-report.linux-amd64.json"
+    readme.write_text(
+        "before\n<!-- image-tags:start -->\nold\n<!-- image-tags:end -->\nbetween\n"
+        "<!-- security-table:start -->\nold\n<!-- security-table:end -->\nafter\n"
+    )
+    reports = tmp_path / "reports"
+    shutil.copytree(report_dir, reports)
+    for tag in ("v2-1", "v1-3"):
+        shutil.copy(reports / "sbom.cyclonedx.linux-amd64.json", reports / f"{tag}.sbom.json")
+        shutil.copy(reports / "grype-report.linux-amd64.json", reports / f"{tag}.grype.json")
+    (reports / "releases.txt").write_text("v2-1 2026-12-09\nv1-3 2026-11-15\n")
     main(
         [
-            "--image", "img", "--tag", "v1", "--index-digest", "sha256:i",
-            "--reports-dir", str(report_dir), "--platform", "linux-amd64=sha256:amd",
+            "--image", "img", "--tag", "v2-1", "--index-digest", "sha256:i",
+            "--reports-dir", str(reports), "--platform", "linux-amd64=sha256:amd",
             "--output", str(tmp_path / "s.md"), "--readme", str(readme),
-            "--reference", f"stock:1={reference}",
+            "--releases", str(reports / "releases.txt"),
+            "--reference", f"stock:1={reports / 'grype-report.linux-amd64.json'}",
         ]
     )
     text = readme.read_text()
-    assert text.startswith("before\n") and text.endswith("after\n")
+    assert text.startswith("before\n") and "\nbetween\n" in text and text.endswith("after\n")
     assert "old" not in text
-    assert "`img:v1`" in text and "`stock:1`" in text
+    assert "`img:v2-1`" in text and "`img:v1-3`" in text and "`stock:1`" in text
 
 
 # --- Counting: each vulnerability once ---------------------------------------

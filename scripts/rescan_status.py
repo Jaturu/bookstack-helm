@@ -6,14 +6,15 @@ This page is rewritten on a schedule by re-scanning the SBOM already attached
 to the published image, so it answers whether the current release is safe to
 run today rather than what was known when it was built.
 
-It also writes the README table that compares the image with stock PHP
-images, and the issues to file for High and Critical findings with a fix.
+It also writes the README tables, which list the newest build of recent
+BookStack versions and compare them with stock PHP images, and the issues to file for High and Critical findings with a fix.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -29,8 +30,8 @@ from scripts.render_release_report import (
 ACTIONABLE = ("Critical", "High")
 
 COLUMNS = ("Critical", "High", "Medium", "Low")
-README_START = "<!-- security-table:start -->"
-README_END = "<!-- security-table:end -->"
+SECURITY_TABLE = "security-table"
+TAGS_TABLE = "image-tags"
 
 
 def _rank(severity: str) -> int:
@@ -171,18 +172,46 @@ def readme_table(rows: list[tuple[str, tuple[int, ...]]], checked: str) -> str:
     out += [
         "",
         f"Known vulnerabilities for linux/amd64 found by Grype on {checked[:10]}. Each one counts "
-        "once. The first row is the whole image including the application. The other rows are "
-        "stock PHP images with no application in them. Re-scanned weekly and after every release. "
+        "once. The rows with a BookStack version are whole images including the application. The "
+        "others are stock PHP images with no application in them. Re-scanned weekly and after every release. "
         "[Full findings](docs/security-status.md) from Grype and Trivy.",
     ]
     return "\n".join(out)
 
 
-def replace_block(text: str, block: str) -> str:
-    start, end = text.find(README_START), text.find(README_END)
+def runtime(sbom: dict) -> tuple[str, str]:
+    """The PHP version and the base distribution, from a release's SBOM."""
+    php = base = "unknown"
+    for item in sbom.get("components") or []:
+        name, version = item.get("name", ""), item.get("version", "")
+        if item.get("type") == "operating-system":
+            # Wolfi has no releases, so its version says nothing.
+            base = "Wolfi" if name == "wolfi" else f"{name.capitalize()} {version}"
+        elif re.fullmatch(r"php-?[0-9.]+", name):
+            php = version.split("-r")[0]
+    return php, base
+
+
+def tags_table(releases: list[tuple[str, str, dict]]) -> str:
+    """One row per release (tag, date, SBOM), newest first. latest is the first."""
+    out = [
+        "| BookStack | Moving tags | Newest fixed tag | PHP | Base | Built |",
+        "|---|---|---|---|---|---|",
+    ]
+    for n, (tag, date, sbom) in enumerate(releases):
+        version = tag.rpartition("-")[0]
+        moving = f"`{version}`" + (", `latest`" if n == 0 else "")
+        php, base = runtime(sbom)
+        out.append(f"| {version} | {moving} | `{tag}` | {cell(php)} | {cell(base)} | {date} |")
+    return "\n".join(out)
+
+
+def replace_block(text: str, name: str, block: str) -> str:
+    opening, closing = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
+    start, end = text.find(opening), text.find(closing)
     if start < 0 or end < start:
-        raise ValueError("README markers not found")
-    return text[: start + len(README_START)] + "\n" + block + "\n" + text[end:]
+        raise ValueError(f"README markers for {name} not found")
+    return text[: start + len(opening)] + "\n" + block + "\n" + text[end:]
 
 
 def issues(summaries: list[PlatformSummary], tag: str) -> list[dict]:
@@ -197,7 +226,7 @@ def issues(summaries: list[PlatformSummary], tag: str) -> list[dict]:
         body = (
             f"The re-scan of release `{tag}` found {item['id']} ({item['severity']}) in "
             f"{', '.join(f'`{p}`' for p in item['packages'])}. Fixed in {item['fix']}.\n\n"
-            "For an Alpine package, run the release workflow with force-image. A PHP library "
+            "For a Wolfi package, run the image workflow on main. A PHP library "
             "bundled with the application needs a newer application release.\n\n"
             "This issue closes itself once a re-scan no longer finds it."
         )
@@ -314,13 +343,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expect-platforms", type=int)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--badge", type=Path, help="Also write the counts as a shields.io endpoint JSON file.")
-    parser.add_argument("--readme", type=Path, help="Rewrite the comparison table in this README.")
+    parser.add_argument("--readme", type=Path, help="Rewrite the tables in this README. Needs --releases.")
+    parser.add_argument(
+        "--releases", type=Path,
+        help="Lines of TAG DATE, newest first, with TAG.sbom.json and TAG.grype.json in the reports dir.",
+    )
     parser.add_argument(
         "--reference", action="append", default=[], metavar="NAME=GRYPE_JSON",
         help="A stock image's Grype report, for the comparison table.",
     )
     parser.add_argument("--issues", type=Path, help="Write the issues to file as JSON.")
     args = parser.parse_args(argv)
+    if args.readme and not args.releases:
+        parser.error("--readme needs --releases")
 
     summaries = []
     for entry in args.platform:
@@ -351,13 +386,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.badge:
         args.badge.write_text(json.dumps(badge(summaries), indent=2) + "\n")
     if args.readme:
-        own = _load_grype(args.reports_dir / "grype-report.linux-amd64.json")
-        rows = [(f"{args.image}:{args.tag}", grype_counts(own))]
+        releases, rows = [], []
+        for line in args.releases.read_text().splitlines():
+            tag, date = line.split()
+            releases.append((tag, date, _load(args.reports_dir / f"{tag}.sbom.json")))
+            grype = _load_grype(args.reports_dir / f"{tag}.grype.json")
+            rows.append((f"{args.image}:{tag}", grype_counts(grype)))
         for entry in args.reference:
             name, _, path = entry.partition("=")
             rows.append((name, grype_counts(_load_grype(Path(path)))))
+        text = replace_block(args.readme.read_text(), TAGS_TABLE, tags_table(releases))
         table = readme_table(rows, scanned_at(summaries))
-        args.readme.write_text(replace_block(args.readme.read_text(), table))
+        args.readme.write_text(replace_block(text, SECURITY_TABLE, table))
     if args.issues:
         args.issues.write_text(json.dumps(issues(summaries, args.tag), indent=2) + "\n")
     return 0

@@ -1,0 +1,76 @@
+# BookStack, nginx and MariaDB on one host. Needs Docker Engine 28 and Compose
+# 2.35 or newer, for the image mount that gives nginx the static files.
+# Copy .env.example to .env and fill it in first.
+name: bookstack
+
+x-bookstack: &bookstack
+  image: ${BOOKSTACK_IMAGE:-ghcr.io/jaturu/bookstack:v26.12}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment:
+    APP_URL: ${APP_URL:?set APP_URL in .env}
+    APP_KEY: ${APP_KEY:?set APP_KEY in .env}
+    DB_HOST: db
+    DB_DATABASE: bookstack
+    DB_USERNAME: bookstack
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    STORAGE_TYPE: local_secure
+  volumes:
+    - storage:/var/www/bookstack/storage
+    - uploads:/var/www/bookstack/public/uploads
+
+services:
+  # Applies database migrations, then exits.
+  migrate:
+    <<: *bookstack
+    command: php artisan migrate --force --no-interaction
+    depends_on:
+      db: { condition: service_healthy }
+
+  bookstack:
+    <<: *bookstack
+    restart: unless-stopped
+    ports: ["${PORT:-8080}:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Shares BookStack's network, since php-fpm listens on loopback only.
+  nginx:
+    image: docker.io/nginxinc/nginx-unprivileged:1.30-alpine
+    restart: unless-stopped
+    network_mode: service:bookstack
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - type: image
+        source: ${BOOKSTACK_IMAGE:-ghcr.io/jaturu/bookstack:v26.12}
+        target: /var/www/bookstack/public
+        image: { subpath: var/www/bookstack/public }
+      - uploads:/var/www/bookstack/public/uploads:ro
+    depends_on: [bookstack]
+
+  db:
+    image: docker.io/library/mariadb:11.8
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: bookstack
+      MARIADB_USER: bookstack
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes: [db:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  storage:
+  uploads:
+  db:

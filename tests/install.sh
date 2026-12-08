@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # End-to-end install test on a throwaway kind cluster:
-#   build image -> load into kind -> install (restricted PodSecurity) ->
+#   install the image appVersion names (restricted PodSecurity) ->
 #   helm test -> upgrade (secrets stable, pod rolls) -> helm test ->
 #   uninstall (data-bearing resources kept).
 #
 # Uses its own kubeconfig file, so it never touches your current context.
 # Needs: docker, kind, kubectl, helm, make.
 #
-#   tests/install.sh                  # build, test, delete cluster
+# The image is pulled from GHCR. When that version is not published yet, it is
+# built from image/ and loaded into the cluster instead.
+#
+#   tests/install.sh                  # test, delete cluster
 #   KEEP_CLUSTER=1 tests/install.sh   # keep the cluster afterwards for poking
-#   SKIP_BUILD=1 tests/install.sh     # reuse an already built image
+#   LOCAL_IMAGE=1 tests/install.sh    # use the local build (make image) even if published
 #   FROM_PUBLISHED=1 tests/install.sh # upgrade test: install the latest
 #                                     # published chart + image from GHCR,
 #                                     # then upgrade to this checkout
@@ -22,7 +25,7 @@ NS=bookstack-test
 REL=wiki
 CHART=charts/bookstack
 VALUES=$CHART/ci/default-values.yaml
-VERSION=$(make -s version)
+VERSION=$(awk -F'"' '/^appVersion:/ {print $2}' $CHART/Chart.yaml)
 IMAGE=ghcr.io/jaturu/bookstack:$VERSION
 PUBLISHED_CHART=oci://ghcr.io/jaturu/charts/bookstack
 
@@ -48,8 +51,6 @@ diagnostics() {
 cleanup() {
   rc=$?
   [ $rc -ne 0 ] && diagnostics
-  # A failed build leaves cluster creation running in the background.
-  [ -n "${cluster_pid:-}" ] && kill "$cluster_pid" 2>/dev/null && wait "$cluster_pid" 2>/dev/null
   if [ -z "${KEEP_CLUSTER:-}" ]; then
     kind delete cluster --name "$CLUSTER" >/dev/null 2>&1 || true
   else
@@ -69,24 +70,17 @@ create_cluster() {
   fi
 }
 
-if [ -z "${SKIP_BUILD:-}" ]; then
-  # The cluster boots while the image builds.
-  step "build $IMAGE, kind cluster $CLUSTER alongside"
-  cluster_log=$(mktemp)
-  create_cluster >"$cluster_log" 2>&1 &
-  cluster_pid=$!
+if [ -z "${LOCAL_IMAGE:-}" ] && ! docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+  [ "$(make -s version)" = "$VERSION" ] || fail "$IMAGE is not published and image/ builds $(make -s version)"
+  step "build $IMAGE"
   make -s image
-  cluster_rc=0; wait "$cluster_pid" || cluster_rc=$?
-  cluster_pid=
-  cat "$cluster_log"; rm -f "$cluster_log"
-  [ "$cluster_rc" -eq 0 ] || fail "kind cluster creation failed"
-else
-  step "kind cluster $CLUSTER"
-  create_cluster
+  LOCAL_IMAGE=1
 fi
+step "kind cluster $CLUSTER, $IMAGE ${LOCAL_IMAGE:+(local build)}"
+create_cluster
 # In the upgrade test the published image must be what the first install
 # runs, so the local image (same tag) is loaded only right before upgrading.
-load_local_image() { kind load docker-image "$IMAGE" --name "$CLUSTER"; }
+load_local_image() { [ -z "${LOCAL_IMAGE:-}" ] || kind load docker-image "$IMAGE" --name "$CLUSTER"; }
 [ -n "${FROM_PUBLISHED:-}" ] || load_local_image
 
 step "namespace with restricted PodSecurity enforced"
