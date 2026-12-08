@@ -18,6 +18,10 @@ filesystem and has no shell or package manager.
 ## Image tags
 
 <!-- image-tags:start -->
+| BookStack | Moving tags | Newest fixed tag | PHP | Base | Built |
+|---|---|---|---|---|---|
+| v26.12 | `v26.12`, `latest` | `v26.12-1` | 8.6.0 | Wolfi | 2026-12-08 |
+| v26.09.3 | `v26.09.3` | `v26.09.3-2` | 8.4.27 | Alpine 3.24.4 | 2026-11-15 |
 <!-- image-tags:end -->
 
 A fixed tag never moves. A moving tag follows each rebuild of that BookStack
@@ -34,6 +38,15 @@ Releases are reproducible. Each one is rebuilt offline before it is published, a
 [Rebuilding a release](docs/rebuilding.md) shows how to repeat that yourself.
 
 <!-- security-table:start -->
+| Image | Critical | High | Medium | Low |
+|---|---|---|---|---|
+| **`ghcr.io/jaturu/bookstack:v26.12-1`** | **0** | **0** | **0** | **0** |
+| `ghcr.io/jaturu/bookstack:v26.09.3-2` | 5 | 23 | 28 | 4 |
+| `php:8.6-fpm-alpine` | 0 | 4 | 3 | 0 |
+| `php:8.6-fpm` | 9 | 55 | 49 | 10 |
+| **`cgr.dev/chainguard/php:latest-fpm`** | **0** | **0** | **0** | **0** |
+
+Known vulnerabilities for linux/amd64 found by Grype on 2026-12-08. Each one counts once. The rows with a BookStack version are whole images including the application. The others are stock PHP images with no application in them. Re-scanned weekly and after every release. [Full findings](docs/security-status.md) from Grype and Trivy.
 <!-- security-table:end -->
 
 ## Run it with Docker Compose
