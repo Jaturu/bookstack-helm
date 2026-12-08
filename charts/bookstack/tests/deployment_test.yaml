@@ -51,7 +51,7 @@ tests:
           value: ghcr.io/jaturu/bookstack:v99.01
       - equal:
           path: spec.template.spec.containers[?(@.name == "nginx")].image
-          value: docker.io/nginxinc/nginx-unprivileged:1.30-alpine
+          value: docker.io/nginx/nginx-unprivileged:1.30-alpine
 
   - it: uses an explicit tag over appVersion
     template: deployment.yaml
@@ -74,7 +74,7 @@ tests:
           value: ghcr.io/jaturu/bookstack@sha256:abc
       - equal:
           path: spec.template.spec.containers[?(@.name == "nginx")].image
-          value: docker.io/nginxinc/nginx-unprivileged@sha256:def
+          value: docker.io/nginx/nginx-unprivileged@sha256:def
 
   - it: keeps version labels off the pod template, so chart upgrades alone do not restart it
     template: deployment.yaml

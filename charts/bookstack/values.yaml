@@ -29,7 +29,7 @@ imagePullSecrets: []
 nginx:
   image:
     # -- nginx sidecar image repository.
-    repository: docker.io/nginxinc/nginx-unprivileged
+    repository: docker.io/nginx/nginx-unprivileged
     # -- nginx sidecar image tag (1.30 = current stable branch).
     tag: "1.30-alpine"
     # -- Optional nginx image digest (sha256:...). Takes precedence over tag.

@@ -38,7 +38,7 @@ services:
 
   # Shares BookStack's network, since php-fpm listens on loopback only.
   nginx:
-    image: docker.io/nginxinc/nginx-unprivileged:1.30-alpine
+    image: docker.io/nginx/nginx-unprivileged:1.30-alpine
     restart: unless-stopped
     network_mode: service:bookstack
     read_only: true

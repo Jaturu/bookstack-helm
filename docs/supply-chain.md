@@ -219,7 +219,7 @@ cosign verify-attestation --type spdxjson \
 OCI chart signature:
 
 ```console
-COSIGN_EXPERIMENTAL=1 cosign verify ghcr.io/jaturu/charts/bookstack:0.2.0 \
+COSIGN_EXPERIMENTAL=1 cosign verify ghcr.io/jaturu/charts/bookstack:0.2.1 \
   --certificate-identity-regexp 'https://github.com/Jaturu/bookstack-(wolfi|helm)/\.github/workflows/.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

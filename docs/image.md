@@ -3,7 +3,7 @@
 `ghcr.io/jaturu/bookstack` is built from [`image/`](../image). It contains
 BookStack and php-fpm, and nothing else. A web server in front serves the static
 files and passes PHP requests to it. The [Compose example](../compose) and the
-Helm chart both use `nginxinc/nginx-unprivileged`.
+Helm chart both use `nginx/nginx-unprivileged`.
 
 ## Contents
 
