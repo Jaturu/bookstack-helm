@@ -161,8 +161,8 @@ Trivy does not read the Grype ignore file.
 Always work from digests; tags can move.
 
 ```console
-crane digest ghcr.io/jaturu/bookstack:v26.09.2-1
-crane digest --platform linux/amd64 ghcr.io/jaturu/bookstack:v26.09.2-1
+crane digest ghcr.io/jaturu/bookstack:v26.12-1
+crane digest --platform linux/amd64 ghcr.io/jaturu/bookstack:v26.12-1
 ```
 
 Signature (works on the manifest digest and on a platform digest):
@@ -184,7 +184,7 @@ pattern accepts both names.
 GitHub provenance:
 
 ```console
-gh attestation verify oci://ghcr.io/jaturu/bookstack:v26.09.2-1 --owner Jaturu
+gh attestation verify oci://ghcr.io/jaturu/bookstack:v26.12-1 --owner Jaturu
 ```
 
 What is attached, and the SBOM and scan reports (on platform digests):
@@ -219,7 +219,7 @@ cosign verify-attestation --type spdxjson \
 OCI chart signature:
 
 ```console
-COSIGN_EXPERIMENTAL=1 cosign verify ghcr.io/jaturu/charts/bookstack:0.1.0 \
+COSIGN_EXPERIMENTAL=1 cosign verify ghcr.io/jaturu/charts/bookstack:0.2.0 \
   --certificate-identity-regexp 'https://github.com/Jaturu/bookstack-(wolfi|helm)/\.github/workflows/.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```

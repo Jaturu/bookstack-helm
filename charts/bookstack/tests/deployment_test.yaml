@@ -170,20 +170,16 @@ tests:
   - it: seeds the storage skeleton onto the PVC without overwriting
     template: deployment.yaml
     asserts:
-      # -a would fail as non-root on root-owned volume mount points
+      # The image has no shell
+      - equal: { path: 'spec.template.spec.initContainers[0].command[0]', value: php }
+      - equal: { path: 'spec.template.spec.initContainers[0].command[1]', value: -r }
+      - notExists: { path: 'spec.template.spec.initContainers[0].args' }
       - notMatchRegex:
-          path: spec.template.spec.initContainers[0].args[0]
-          pattern: 'cp -a'
-      # Portable between GNU coreutils and BusyBox: no cp no-overwrite flags
-      - notMatchRegex:
-          path: spec.template.spec.initContainers[0].args[0]
-          pattern: '--update|cp -n|cp -Rn'
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: '<[?]php'
       - matchRegex:
-          path: spec.template.spec.initContainers[0].args[0]
-          pattern: 'cd /var/www/bookstack/storage && find \. -type d .*mkdir -p "/storage/\$d"'
-      - matchRegex:
-          path: spec.template.spec.initContainers[0].args[0]
-          pattern: '\[ -e "/storage/\$f" \] \|\| cp "\$f" "/storage/\$f"'
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: 'copyTree[(]"[{][$]app[}]/storage", ./storage., false[)]'
       - contains:
           path: spec.template.spec.initContainers[0].volumeMounts
           content: { name: data, mountPath: /storage, subPath: storage }

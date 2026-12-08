@@ -51,6 +51,16 @@ kubectl -n bookstack logs deploy/wiki-bookstack -c wait-for-database
 kubectl -n bookstack logs deploy/wiki-bookstack -c migrate
 ```
 
+### BookStack v26.12 (chart 0.2.0)
+
+BookStack v26.12 needs chart 0.2.0. Older charts prepare the pod with a shell, and
+the image no longer has one.
+
+It moves to Laravel 13 and changes the revision and draft tables. Back up the
+database first, since going back to v26.09 means restoring it. Webhook payloads
+rename `summary` to `changelog`. See the
+[release notes](https://www.bookstackapp.com/blog/bookstack-release-v26-12/).
+
 ### Chart and image compatibility
 
 Image builds from `v26.09.2-3` on are Alpine-based and need chart **0.1.3 or
@@ -70,7 +80,7 @@ taking chart fixes:
 
 ```yaml
 image:
-  tag: v26.09.2
+  tag: v26.12-1
 ```
 
 For a fully reproducible deployment, set `image.digest` instead. It takes
