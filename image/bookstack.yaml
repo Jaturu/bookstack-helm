@@ -80,7 +80,12 @@ pipeline:
       export COMPOSER_HOME=/tmp/composer COMPOSER_ALLOW_SUPERUSER=1
       composer config --json extra.aws/aws-sdk-php '["S3"]'
       composer config scripts.pre-autoload-dump 'Aws\Script\Composer\Composer::removeUnusedServices'
-      composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+      # From git at the locked commit. Codeberg's archive downloads are unreliable.
+      composer config --unset preferred-install
+      composer config preferred-install.ssddanbrown/htmldiff source
+      composer config 'preferred-install.*' dist
+      composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+      rm -rf vendor/ssddanbrown/htmldiff/.git
 
   # Compiled front-end assets are already in public/dist.
   - working-directory: bookstack
