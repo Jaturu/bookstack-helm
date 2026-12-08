@@ -3,6 +3,31 @@ entries:
   bookstack:
   - apiVersion: v2
     appVersion: v26.12
+    created: "2026-12-08T19:59:17.680466736Z"
+    description: BookStack wiki on a non-root php-fpm image with an nginx-unprivileged
+      sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
+      support.
+    digest: 7ce109b82f759a1dcb7d653defe8e2bfd5d41b348a5bb57bb83e4e493ea6013e
+    home: https://github.com/Jaturu/bookstack-wolfi
+    keywords:
+    - bookstack
+    - wiki
+    - documentation
+    - knowledge-base
+    kubeVersion: '>=1.29.0-0'
+    maintainers:
+    - name: Jaturu
+      url: https://github.com/Jaturu
+    name: bookstack
+    sources:
+    - https://github.com/Jaturu/bookstack-wolfi
+    - https://codeberg.org/bookstack/bookstack
+    type: application
+    urls:
+    - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.2.1/bookstack-0.2.1.tgz
+    version: 0.2.1
+  - apiVersion: v2
+    appVersion: v26.12
     created: "2026-12-08T16:36:55.477961867Z"
     description: BookStack wiki on a non-root php-fpm image with an nginx-unprivileged
       sidecar, optional built-in MariaDB (official image), and Gateway API HTTPRoute
@@ -176,4 +201,4 @@ entries:
     urls:
     - https://github.com/Jaturu/bookstack-wolfi/releases/download/bookstack-0.1.0/bookstack-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-08T16:36:55.477980534Z"
+generated: "2026-12-08T19:59:17.680488929Z"
