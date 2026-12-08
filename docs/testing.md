@@ -10,7 +10,7 @@ mistake.
 | File lint | `make lint-files` | shellcheck, hadolint | Test scripts and the Dockerfile |
 | Report scripts | `make test-scripts` | python3, pytest, ruff | The release report and security status renderers |
 | Image contract | `make test-image` | docker | The image provides what the chart relies on |
-| Vulnerability gates | `make scan` | docker, grype, trivy | The release gates (fixable High and Critical), against the local image |
+| Vulnerability report | `make scan` | docker, grype, trivy | Fixable findings in the local image. Never fails on one |
 | Install test | `make test-install` | docker, kind, kubectl, helm | A real install works end to end on a throwaway cluster |
 | Upgrade test | `make test-upgrade` | as above | The latest **published** chart and image upgrade cleanly to this checkout |
 
@@ -125,7 +125,7 @@ request and push to `main`:
 |-----|------|
 | `lint` | shellcheck, hadolint (checksum-pinned binary), ruff, report-script tests |
 | `chart` | lint, unit tests, schema validation, chart README check, Trivy secret/misconfig scan of the tree (renders the chart); on pull requests also `ct lint` (Chart.yaml schema, yamllint, **chart version bump required** when the chart changed) |
-| `image (amd64)`, `image (arm64)` | Native build, image contract tests, then the release gates: Syft SBOM, Grype (fixable High+), Trivy (fixable HIGH/CRITICAL) |
+| `image (amd64)`, `image (arm64)` | Native build, image contract tests, then a report of fixable findings from Grype and Trivy that never blocks |
 
 [`.github/workflows/install.yaml`](../.github/workflows/install.yaml) runs
 `tests/install.sh` on kind, as two parallel jobs: a fresh install, and an

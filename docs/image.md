@@ -128,8 +128,8 @@ Other build args, rarely changed:
 
 ## Publishing and verification
 
-Releases are built per architecture on native runners, gated by Grype and
-Trivy scans, signed keyless with cosign, and published with SBOMs, scan reports
+Releases are built per architecture on native runners, scanned by Grype and
+Trivy, signed keyless with cosign, and published with SBOMs, scan reports
 and provenance. Tags, verification commands and the reasoning behind the
 pipeline are in [Supply chain](supply-chain.md); whether the current release
 has open findings is on the [security status](security-status.md) page.

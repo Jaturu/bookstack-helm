@@ -4,7 +4,15 @@ from pathlib import Path
 import pytest
 
 from scripts.render_release_report import PlatformSummary, summarize_platform
-from scripts.rescan_status import badge, main, render_status, verdict
+from scripts.rescan_status import (
+    _load_grype,
+    badge,
+    issues,
+    main,
+    readme_table,
+    render_status,
+    verdict,
+)
 
 # --- The verdict: the one line someone reads before deciding to run it --------
 
@@ -267,35 +275,28 @@ def test_summarize_platform_still_reads_the_fixture(report_dir):
     assert all(s["fix"] for s in summary.grype["suppressed"])
 
 
-# --- The badge: the verdict as a shields.io endpoint for the README ------------
+# --- The badge: the counts as a shields.io endpoint for the README ------------
 
 
-def test_badge_is_green_and_dated_when_nothing_is_found():
+def test_badge_is_green_when_nothing_is_found():
     out = badge([_summary()])
     assert out == {
         "schemaVersion": 1,
-        "label": "scanned 2026-08-05",
-        "message": "no findings",
+        "label": "vulnerabilities",
+        "message": "0 critical, 0 high, 0 medium, 0 low",
         "color": "brightgreen",
     }
 
 
-def test_badge_counts_lower_severity_findings_in_green():
-    out = badge([_summary(grype=_grype({"Medium": 8, "Low": 1}))])
-    assert out["message"] == "no High or Critical, 9 lower"
-    assert out["color"] == "brightgreen"
+def test_badge_takes_its_color_from_the_worst_severity():
+    colors = {"Critical": "red", "High": "orange", "Medium": "yellow", "Low": "yellowgreen"}
+    for severity, color in colors.items():
+        assert badge([_summary(grype=_grype({severity: 2, "Low": 1}))])["color"] == color
 
 
-def test_badge_turns_red_on_an_actionable_finding():
+def test_badge_lists_every_severity():
     out = badge([_summary(grype=_grype({"High": 2, "Medium": 1}))])
-    assert out["message"] == "2 High or Critical, action needed"
-    assert out["color"] == "red"
-
-
-def test_badge_falls_back_to_a_plain_label_without_a_scan_date():
-    grype = _grype({})
-    grype["scanned"] = ""
-    assert badge([_summary(grype=grype)])["label"] == "security status"
+    assert out["message"] == "0 critical, 2 high, 1 medium, 0 low"
 
 
 def test_main_writes_the_badge_beside_the_page(report_dir, tmp_path):
@@ -316,8 +317,7 @@ def test_main_writes_the_badge_beside_the_page(report_dir, tmp_path):
     assert rc == 0
     data = json.loads(badge_path.read_text())
     assert data["schemaVersion"] == 1
-    assert data["message"].startswith("no High or Critical")
-    assert data["color"] == "brightgreen"
+    assert data["message"].startswith("0 critical, 0 high, ")
 
 
 # --- Fixability: unfixed findings are recorded, not actionable ---------------
@@ -350,16 +350,55 @@ def test_verdict_counts_fixable_trivy_findings():
     assert verdict([summary]).startswith("Action needed: 1 ")
 
 
-def test_badge_is_yellow_for_unfixed_high_findings():
-    out = badge([_summary(grype=_fixable({"High": 3, "Low": 1}, {}))])
-    assert out["message"] == "no fixable High or Critical, 3 unfixed"
-    assert out["color"] == "yellow"
+def test_issues_cover_only_fixable_high_and_critical():
+    grype = _fixable({"Critical": 1, "High": 3, "Medium": 2}, {"High": 2, "Medium": 2})
+    titles = [i["title"] for i in issues([_summary(grype=grype)], "v1")]
+    assert titles == ["CVE-G-High-0 in pkg-high-0", "CVE-G-High-1 in pkg-high-1"]
 
 
-def test_badge_turns_red_only_for_fixable_findings():
-    out = badge([_summary(grype=_fixable({"High": 3}, {"High": 2}))])
-    assert out["message"] == "2 High or Critical, action needed"
-    assert out["color"] == "red"
+def test_issue_title_stays_short_and_has_no_version():
+    item = _finding("CVE-1", "High", fix="2")
+    item["packages"] = [f"php84-{n} 8.4.1" for n in "abcde"]
+    out = issues([_summary(grype=_grype({}, findings=[item]))], "v1")
+    assert out[0]["title"] == "CVE-1 in php84-a, php84-b, php84-c and 2 more"
+    assert "`php84-e 8.4.1`" in out[0]["body"]
+
+
+def test_a_ghsa_alias_is_reported_under_its_cve(tmp_path):
+    path = tmp_path / "grype.json"
+    match = {"vulnerability": {"id": "GHSA-1"}, "relatedVulnerabilities": [{"id": "CVE-1"}]}
+    unrelated = {"vulnerability": {"id": "GHSA-2"}, "relatedVulnerabilities": []}
+    path.write_text(json.dumps({"matches": [match, unrelated]}))
+    ids = [m["vulnerability"]["id"] for m in _load_grype(path)["matches"]]
+    assert ids == ["CVE-1", "GHSA-2"]
+
+
+# --- The README table ---------------------------------------------------------
+
+
+def test_table_bolds_the_least_vulnerable_row_even_when_it_is_not_ours():
+    out = readme_table([("ours", (0, 1, 0, 0)), ("stock", (0, 0, 9, 9))], "2026-08-05 10:28 UTC")
+    assert "| `ours` | 0 | 1 | 0 | 0 |" in out
+    assert "| **`stock`** | **0** | **0** | **9** | **9** |" in out
+    assert "2026-08-05" in out
+
+
+def test_main_rewrites_only_the_marked_readme_block(report_dir, tmp_path):
+    readme = tmp_path / "README.md"
+    readme.write_text("before\n<!-- security-table:start -->\nold\n<!-- security-table:end -->\nafter\n")
+    reference = report_dir / "grype-report.linux-amd64.json"
+    main(
+        [
+            "--image", "img", "--tag", "v1", "--index-digest", "sha256:i",
+            "--reports-dir", str(report_dir), "--platform", "linux-amd64=sha256:amd",
+            "--output", str(tmp_path / "s.md"), "--readme", str(readme),
+            "--reference", f"stock:1={reference}",
+        ]
+    )
+    text = readme.read_text()
+    assert text.startswith("before\n") and text.endswith("after\n")
+    assert "old" not in text
+    assert "`img:v1`" in text and "`stock:1`" in text
 
 
 # --- Counting: each vulnerability once ---------------------------------------
@@ -386,7 +425,7 @@ def test_same_cve_on_every_platform_counts_once():
 
     summaries = [one(), one()]
     summaries[1].slug = "linux-arm64"
-    assert badge(summaries)["message"] == "no fixable High or Critical, 1 unfixed"
+    assert badge(summaries)["message"] == "0 critical, 1 high, 0 medium, 0 low"
 
 
 def test_scanners_disagreeing_on_severity_take_the_higher():
@@ -394,12 +433,19 @@ def test_scanners_disagreeing_on_severity_take_the_higher():
         grype=_grype({}, findings=[_finding("CVE-1", "Medium")]),
         trivy=_trivy(findings=[_finding("CVE-1", "High")]),
     )
-    assert badge([summary])["message"] == "no fixable High or Critical, 1 unfixed"
+    assert "1 High or Critical" in verdict([summary])
+
+
+def test_badge_counts_grype_only_like_the_table():
+    summary = _summary(
+        grype=_grype({}, findings=[_finding("CVE-1", "Medium")]),
+        trivy=_trivy(findings=[_finding("CVE-2", "High", fix="2")]),
+    )
+    assert badge([summary])["message"] == "0 critical, 0 high, 1 medium, 0 low"
+    assert len(issues([summary], "v1")) == 1
 
 
 def test_a_fix_from_either_scanner_makes_it_fixable():
-    """If either scanner knows a fix, its gate will fail on it, so the page
-    has to call it actionable too."""
     summary = _summary(
         grype=_grype({}, findings=[_finding("CVE-1", "High")]),
         trivy=_trivy(findings=[_finding("CVE-1", "High", fix="1.2")]),
@@ -412,7 +458,7 @@ def test_lower_severity_count_is_distinct_too():
         grype=_grype({}, findings=[_finding("CVE-1", "Medium"), _finding("CVE-2", "Low")]),
         trivy=_trivy(findings=[_finding("CVE-1", "Medium")]),
     )
-    assert badge([summary])["message"] == "no High or Critical, 2 lower"
+    assert "2 lower-severity" in verdict([summary])
 
 
 def test_platform_table_lists_each_cve_once():

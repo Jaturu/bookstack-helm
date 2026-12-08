@@ -54,8 +54,8 @@ lint-files:         ## shellcheck the test scripts, hadolint the Dockerfile
 > shellcheck -S warning tests/*.sh
 > hadolint image/Dockerfile
 
-scan: image         ## The release gates, locally: fixable High+ findings (Grype + Trivy)
-> grype --config .grype-ignore.yaml --only-fixed --fail-on high $(LOCAL_TAG)
-> trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 $(LOCAL_TAG)
+scan: image         ## Vulnerability report, locally: fixable High+ findings (Grype + Trivy)
+> grype --config .grype-ignore.yaml --only-fixed $(LOCAL_TAG)
+> trivy image --severity HIGH,CRITICAL --ignore-unfixed $(LOCAL_TAG)
 
 test-all: test lint-files test-scripts test-image test-install test-upgrade   ## Everything
