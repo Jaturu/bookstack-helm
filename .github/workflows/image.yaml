@@ -508,6 +508,6 @@ jobs:
             --reports-dir /tmp/reports "$@" \
             --expect-platforms 2 \
             --output /tmp/release-body.md
-          # --latest=false: "Latest release" stays with the chart releases.
-          gh release create "image-${TAG}" --title "Image ${TAG}" --latest=false \
+          # The repository page shows the newest image. chart.yaml leaves the label alone.
+          gh release create "image-${TAG}" --title "Image ${TAG}" --latest \
             --notes-file /tmp/release-body.md /tmp/reports/*.json /tmp/assets/*
