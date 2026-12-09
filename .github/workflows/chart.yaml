@@ -52,6 +52,7 @@ jobs:
         with:
           charts_dir: charts
           skip_existing: true
+          mark_as_latest: false   # the label belongs to the image releases
           pages_branch: gh-pages
         env:
           CR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
